@@ -1,5 +1,7 @@
 import { Tree, SyntaxNodeRef, SyntaxNode } from '@lezer/common';
 
+import { normalizeContextKey } from 'lezer-feel';
+
 import { builtins } from './builtins.js';
 
 import { has } from 'min-dash';
@@ -180,12 +182,7 @@ class Interpreter {
           args: [],
           node: {
             name,
-
-            // materialize the node text only when actually inspected
-            // (operator dispatch, literals, error messages)
-            get input() {
-              return input.slice(from, to);
-            },
+            input: input.slice(from, to),
             position: {
               from,
               to
@@ -1298,7 +1295,15 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
 }
 
 function getBuiltin(name, _context) {
-  return getFromContext(name, builtins);
+
+  if (has(builtins, name)) {
+    return builtins[name];
+  }
+
+  // built-in names are normalized, a single lookup suffices
+  const key = normalizeContextKey(name);
+
+  return has(builtins, key) ? builtins[key] : undefined;
 }
 
 function extractValue(context, prop, _target) {

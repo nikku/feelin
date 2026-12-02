@@ -49,9 +49,9 @@ function bigList(n) {
   return Array.from({ length: n }, (_, i) => i + 1);
 }
 
-function wideContext(n) {
+function wideContext(n, offset = 0) {
   return Object.fromEntries(
-    Array.from({ length: n }, (_, i) => [ `variable ${i}`, i ])
+    Array.from({ length: n }, (_, i) => [ `variable ${i + offset}`, i ])
   );
 }
 
@@ -116,6 +116,27 @@ scenario('builtin: concatenate(10 x 100)', () => {
     Object.fromEntries(Array.from({ length: 10 }, (_, i) => [ `a${i}`, bigList(100) ]))
   );
 }, { iterations: 500, warmup: 50 });
+
+const mergeCtxs = Array.from({ length: 10 }, (_, i) => wideContext(10, i * 5));
+const mergeCtxsProto = mergeCtxs.map(
+  (ctx, i) => i === 0 ? JSON.parse(`{"__proto__":{"a":1},${ JSON.stringify(ctx).slice(1) }`) : ctx
+);
+
+scenario('builtin: context merge(2 x 50)', () => {
+  evaluate('context merge(a, b)', { a: wideContext(50), b: wideContext(50, 25) });
+}, { iterations: 2000, warmup: 200 });
+
+scenario('builtin: context merge(10 x 10)', () => {
+  evaluate('context merge(c0,c1,c2,c3,c4,c5,c6,c7,c8,c9)', Object.fromEntries(
+    mergeCtxs.map((ctx, i) => [ `c${i}`, ctx ])
+  ));
+}, { iterations: 2000, warmup: 200 });
+
+scenario('builtin: context merge(10 x 10, own __proto__ entry)', () => {
+  evaluate('context merge(c0,c1,c2,c3,c4,c5,c6,c7,c8,c9)', Object.fromEntries(
+    mergeCtxsProto.map((ctx, i) => [ `c${i}`, ctx ])
+  ));
+}, { iterations: 2000, warmup: 200 });
 
 scenario('builtin: flatten(10 x 10 nested)', () => {
   evaluate('flatten(list)', {

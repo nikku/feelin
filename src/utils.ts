@@ -12,6 +12,29 @@ export function isNotImplemented(err) {
 }
 
 /**
+ * Set a context entry. Treats `__proto__` as plain data rather
+ * than invoking the prototype setter, which would make `context`
+ * inherit from `value`.
+ *
+ * @param {Record<string, any>} context
+ * @param {string} key
+ * @param {any} value
+ */
+export function setEntry(context, key, value) {
+
+  if (key === '__proto__') {
+    Object.defineProperty(context, key, {
+      value,
+      enumerable: true,
+      writable: true,
+      configurable: true
+    });
+  } else {
+    context[key] = value;
+  }
+}
+
+/**
  * Whether `context` exposes `name` to FEEL: an own property, or a
  * prototype getter (read-only view).
  *

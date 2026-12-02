@@ -1276,6 +1276,61 @@ describe('interpreter', function() {
         // methods are not
         expr('svc.restart', null, { svc: new Service() });
 
+
+        describe('`__proto__` as data', function() {
+
+          function evaluateContext(expression) {
+            const { value } = evaluate(expression, {});
+
+            expect(Object.getPrototypeOf(value)).to.equal(Object.prototype);
+
+            return value;
+          }
+
+
+          it('context entry', function() {
+
+            // when
+            const value = evaluateContext('{ "__proto__": { a: 1 }, b: __proto__ }');
+
+            // then
+            expect(Object.keys(value)).to.eql([ '__proto__', 'b' ]);
+            expect(value.a).to.be.undefined;
+            expect(value.b).to.eql({ a: 1 });
+          });
+
+
+          it('positional function parameter', function() {
+
+            // when
+            const value = evaluateContext('(function(__proto__) { b: __proto__ })({ a: 1 })');
+
+            // then
+            expect(value).to.eql({ b: { a: 1 } });
+          });
+
+
+          it('named function parameter', function() {
+
+            // when
+            const value = evaluateContext('(function(__proto__) { b: __proto__ })(__proto__: { a: 1 })');
+
+            // then
+            expect(value).to.eql({ b: { a: 1 } });
+          });
+
+
+          it('omitted named function parameter', function() {
+
+            // when
+            const { value } = evaluate('(function(a, __proto__) __proto__)(a: 1)', {});
+
+            // then
+            expect(value).to.be.null;
+          });
+
+        });
+
       });
 
     });

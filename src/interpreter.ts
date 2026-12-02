@@ -25,7 +25,8 @@ import {
 } from './function.js';
 
 import {
-  getFromContext
+  getFromContext,
+  setEntry
 } from './utils.js';
 
 import {
@@ -523,8 +524,8 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
       for (const arg of entries) {
         const [ key, value ] = arg(merged);
 
-        merged[key] = value;
-        result[key] = value;
+        setEntry(merged, key, value);
+        setEntry(result, key, value);
       }
 
       return result;
@@ -560,7 +561,7 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
       const fnContext = parameterNames.reduce((context, name, idx) => {
 
         // support positional parameters
-        context[name] = args[idx];
+        setEntry(context, name, args[idx]);
 
         return context;
       }, { ...context });
@@ -865,7 +866,7 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
   case 'NamedParameters': return (context) => args.reduce((args, arg) => {
     const [ name, value ] = arg(context);
 
-    args[name] = value;
+    setEntry(args, name, value);
 
     return args;
   }, {});

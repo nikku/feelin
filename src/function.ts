@@ -119,7 +119,7 @@ export class FeelFunction {
         if (name.startsWith('...')) {
           name = name.slice(3);
 
-          const value = contextOrArgs[name];
+          const value = getNamedArg(contextOrArgs, name);
 
           if (isNil(value)) {
             continue;
@@ -138,12 +138,20 @@ export class FeelFunction {
           continue;
         }
 
-        params.push(contextOrArgs[name]);
+        params.push(getNamedArg(contextOrArgs, name));
       }
     }
 
     return this.fn.call(null, ...params);
   }
+}
+
+/**
+ * Get a named argument; inherited properties (i.e. `__proto__`)
+ * must not be bound to an omitted parameter.
+ */
+function getNamedArg(namedArgs, name) {
+  return Object.hasOwn(namedArgs, name) ? namedArgs[name] : undefined;
 }
 
 /**

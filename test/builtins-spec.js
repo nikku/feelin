@@ -955,6 +955,130 @@ function describeBuiltins(name, evaluate) {
       expr('context put({x:1, y: {a: 0} }, ["y", "a"], 2)', { x:1, y: { a: 2 } });
       expr('context put({x:1, y: {a: 0} }, [], 2)', null);
 
+
+      describe('prototype safety', function() {
+
+        // JSON.parse creates an own `__proto__` entry, object literals do not
+        const payload = JSON.parse('{"__proto__":{"isAdmin":true},"x":1}');
+
+
+        it('context merge should not inherit from `__proto__` entry', function() {
+
+          // when
+          const { value } = evaluate('context merge(payload)', { payload });
+
+          // then
+          expect(Object.getPrototypeOf(value)).to.equal(Object.prototype);
+          expect(value.isAdmin).to.be.undefined;
+          expect(Object.keys(value)).to.eql([ '__proto__', 'x' ]);
+          expect(Object.getOwnPropertyDescriptor(value, '__proto__').value).to.eql({ isAdmin: true });
+        });
+
+
+        it('context merge should keep entry order and precedence', function() {
+
+          // when
+          const { value } = evaluate('context merge([ {a: 1, b: 1}, payload, {x: 2} ])', { payload });
+
+          // then
+          expect(Object.getPrototypeOf(value)).to.equal(Object.prototype);
+          expect(value.isAdmin).to.be.undefined;
+          expect(Object.keys(value)).to.eql([ 'a', 'b', '__proto__', 'x' ]);
+          expect(value.x).to.equal(2);
+        });
+
+
+        it('context put should not inherit from `__proto__` entry', function() {
+
+          // when
+          const { value } = evaluate('context put(payload, "y", 1)', { payload });
+
+          // then
+          expect(Object.getPrototypeOf(value)).to.equal(Object.prototype);
+          expect(value.isAdmin).to.be.undefined;
+          expect(Object.keys(value)).to.eql([ '__proto__', 'x', 'y' ]);
+        });
+
+
+        it('context put should not set prototype for `__proto__` key', function() {
+
+          // when
+          const { value } = evaluate('context put({}, "__proto__", payload)', { payload });
+
+          // then
+          expect(Object.getPrototypeOf(value)).to.equal(Object.prototype);
+          expect(value.x).to.be.undefined;
+          expect(Object.keys(value)).to.eql([ '__proto__' ]);
+        });
+
+
+        it('context() should not set prototype for `__proto__` key', function() {
+
+          // when
+          const { value } = evaluate('context(entries: [ { key: "__proto__", value: payload } ])', { payload });
+
+          // then
+          expect(Object.getPrototypeOf(value)).to.equal(Object.prototype);
+          expect(value.x).to.be.undefined;
+          expect(Object.keys(value)).to.eql([ '__proto__' ]);
+        });
+
+
+        it('should not pollute `Object.prototype`', function() {
+
+          // given
+          const polluting = JSON.parse('{"constructor":{"prototype":{"polluted":1}}}');
+
+          // when
+          evaluate('context merge(polluting, polluting)', { polluting });
+          evaluate('context put(polluting, ["constructor", "prototype", "polluted"], 2)', { polluting });
+
+          // then
+          expect({}.polluted).to.be.undefined;
+        });
+
+
+        it('context merge should not expose inherited entry', function() {
+
+          // when
+          const { value } = evaluate('(context merge(payload)).isAdmin', { payload });
+
+          // then
+          expect(value).to.be.null;
+        });
+
+
+        it('context() should reject non-string key', function() {
+
+          // when
+          const { value } = evaluate('context(entries: [ { key: ["__proto__"], value: payload } ])', { payload });
+
+          // then
+          expect(value).to.be.null;
+        });
+
+
+        it('context put should not traverse inherited entry', function() {
+
+          // when
+          const { value } = evaluate('context put({}, ["__proto__", "x"], 1)');
+
+          // then
+          expect(value).to.be.null;
+        });
+
+
+        it('context put should not traverse getter', function() {
+
+          // when
+          const { value } = evaluate('context put({ d: date("2020-01-01") }, ["d", "year", "x"], 1)');
+
+          // then
+          expect(value).to.be.null;
+        });
+
+      });
+
     });
 
   });

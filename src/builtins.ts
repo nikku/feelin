@@ -28,7 +28,8 @@ import {
   getFromContext,
   has,
   isNotImplemented,
-  notImplemented
+  notImplemented,
+  setEntry
 } from './utils.js';
 
 import {
@@ -997,20 +998,26 @@ const builtins = {
         return invalidArguments('context(entries) does not accept a null key');
       }
 
+      if (getType(key) !== 'string') {
+        return invalidArguments('context(entries) expects a string key, got {key}', {
+          key
+        });
+      }
+
       if (has(context, key)) {
         return invalidArguments('context(entries) expects unique keys, got {key}', {
           key
         });
       }
 
-      context[key] = entry.value;
+      setEntry(context, key, entry.value);
     }
 
     return context;
   }, 'context', [ '...entries' ]),
 
   'context merge': listFn(function(...contexts) {
-    return Object.assign({}, ...contexts);
+    return mergeContexts(contexts);
   }, 'context', [ '...contexts' ]),
 
   'context put': fn(function(context, keys, value, key) {
@@ -1050,7 +1057,7 @@ function contextPut(context, keys, value) {
   }
 
   if (remainingKeys.length) {
-    value = contextPut(context[key], remainingKeys, value);
+    value = contextPut(Object.hasOwn(context, key) ? context[key] : undefined, remainingKeys, value);
 
     if (isInvocationFailure(value)) {
       return value;
@@ -1061,6 +1068,37 @@ function contextPut(context, keys, value) {
     ...context,
     [key]: value
   };
+}
+
+/**
+ * Merge contexts into a new one, later entries win.
+ *
+ * Entries are copied as plain data. An own `__proto__` entry
+ * (as created by `JSON.parse`) must not reach the `__proto__`
+ * setter of the merged context, as it would make it inherit
+ * from the (untrusted) entry value.
+ *
+ * @param {Object[]} contexts
+ *
+ * @return {Object}
+ */
+function mergeContexts(contexts) {
+
+  // fast path: `Object.assign` is considerably faster than
+  // copying entries manually
+  if (!contexts.some(context => Object.hasOwn(context, '__proto__'))) {
+    return Object.assign({}, ...contexts);
+  }
+
+  const merged = {};
+
+  for (const context of contexts) {
+    for (const key of Object.keys(context)) {
+      setEntry(merged, key, context[key]);
+    }
+  }
+
+  return merged;
 }
 
 function matches(a, b) {

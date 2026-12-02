@@ -22,7 +22,7 @@ export function isNotImplemented(err) {
  */
 export function has(context, name) {
 
-  if (Object.prototype.hasOwnProperty.call(context, name)) {
+  if (Object.hasOwn(context, name)) {
     return true;
   }
 

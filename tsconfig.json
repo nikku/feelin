@@ -1,11 +1,11 @@
 {
   "compilerOptions": {
     "lib": [
-      "es2019"
+      "es2022"
     ],
     "strict": false,
     "noEmitOnError": true,
-    "target": "ES2015",
+    "target": "ES2022",
     "moduleResolution": "node"
   },
   "include": [

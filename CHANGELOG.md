@@ -11,6 +11,7 @@ ___Note:__ Yet to be released changes appear here._
 * `FIX`: treat `__proto__` context entries as data, not as prototype ([#188](https://github.com/nikku/feelin/pull/188))
 * `FIX`: `context()` with a non-string key now returns `null` ([#188](https://github.com/nikku/feelin/pull/188))
 * `CHORE`: compile to `ES2022` ([#188](https://github.com/nikku/feelin/pull/188))
+* `DEPS`: update to `@lezer/common@1.5.7`
 
 ## 8.2.2
 

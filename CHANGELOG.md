@@ -6,6 +6,10 @@ All notable changes to [feelin](https://github.com/nikku/feelin) are documented 
 
 ___Note:__ Yet to be released changes appear here._
 
+## 8.3.1
+
+* `FIX`: restore variable lookup performance ([#186](https://github.com/nikku/feelin/pull/186))
+
 ## 8.3.0
 
 * `FIX`: treat `__proto__` context entries as data, not as prototype ([#188](https://github.com/nikku/feelin/pull/188))

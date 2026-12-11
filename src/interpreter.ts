@@ -111,6 +111,15 @@ function formatDetails(template: string, values: Record<string, any>) {
 class InterpreterContext {
   warnings: Warning[] = [];
 
+  coerced = new WeakMap<object, unknown>();
+
+  /**
+   * Coerce a value read from the user context, cached per evaluation.
+   */
+  coerce<T>(value: T): T {
+    return coerceContext(value, this.coerced);
+  }
+
   addWarning(node: Node, type: WarningType, details: { template: string, values: Record<string, unknown> }): void {
 
     this.warnings.push({
@@ -269,9 +278,7 @@ export function unaryTest(
 
   const interpreterContext = new InterpreterContext();
 
-  evalContext = coerceContext(evalContext);
-
-  const value = evalContext['?'] !== undefined ? evalContext['?'] : null;
+  const value = evalContext['?'] !== undefined ? interpreterContext.coerce(evalContext['?']) : null;
 
   const {
     root
@@ -296,8 +303,6 @@ export function evaluate(
 
   const interpreterContext = new InterpreterContext();
 
-  evalContext = coerceContext(evalContext);
-
   const {
     root
   } = interpreter.evaluate(expression, evalContext, dialect, interpreterContext);
@@ -315,17 +320,62 @@ export function evaluate(
 /**
  * Deep-coerce raw Temporal and JS Date values in a user context into
  * FEEL-native wrapper values, so that consumers may pass either flavor.
+ *
+ * Copies only lists and contexts that hold a coerced value.
  */
-function coerceContext(value) {
+function coerceContext(value, cache: WeakMap<object, unknown>) {
+
+  if (value === null || typeof value !== 'object') {
+    return value;
+  }
+
+  if (cache.has(value)) {
+    return cache.get(value);
+  }
+
+  const result = coerceObject(value, cache);
+
+  cache.set(value, result);
+
+  return result;
+}
+
+function coerceObject(value, cache: WeakMap<object, unknown>) {
 
   if (isArray(value)) {
-    return value.map(coerceContext);
+    let result = value;
+
+    for (let i = 0; i < value.length; i++) {
+      const entry = value[i];
+      const coerced = coerceContext(entry, cache);
+
+      if (coerced !== entry) {
+        if (result === value) {
+          result = value.slice();
+        }
+
+        result[i] = coerced;
+      }
+    }
+
+    return result;
   }
 
   if (isContext(value)) {
-    return Object.fromEntries(
-      Object.entries(value).map(([ key, entry ]) => [ key, coerceContext(entry) ])
-    );
+    const entries = Object.entries(value);
+
+    let changed = false;
+
+    for (const entry of entries) {
+      const coerced = coerceContext(entry[1], cache);
+
+      if (coerced !== entry[1]) {
+        entry[1] = coerced;
+        changed = true;
+      }
+    }
+
+    return changed ? Object.fromEntries(entries) : value;
   }
 
   return toFeel(value);
@@ -628,7 +678,7 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
     const builtin = getBuiltin(name, null);
 
     return tag((context) => {
-      const contextValue = getFromContext(name, context);
+      const contextValue = interpreterContext.coerce(getFromContext(name, context));
 
       if (typeof contextValue !== 'undefined') {
         return contextValue;
@@ -659,7 +709,7 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
     )
   };
 
-  case '?': return (context) => getFromContext('?', context);
+  case '?': return (context) => interpreterContext.coerce(getFromContext('?', context));
 
   // expression
   // expression ".." expression
@@ -1102,7 +1152,7 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
     // ensure that we strictly compare boolean values
     // with the implicit context value, if we match a unary test
     if (args[0].type === 'boolean' && has(context, '?')) {
-      return args[0](context) === context['?'];
+      return args[0](context) === interpreterContext.coerce(context['?']);
     }
 
     return args[0](context);

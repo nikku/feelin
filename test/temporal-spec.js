@@ -4,6 +4,7 @@ import { Temporal } from 'temporal-polyfill';
 
 import {
   evaluate,
+  unaryTest,
   date,
   time,
   dateAndTime,
@@ -205,6 +206,96 @@ describe('temporal', function() {
       });
 
       expect(output.value).to.eql(2020);
+    });
+
+
+    it('should coerce the unary test input value', function() {
+      const output = unaryTest('> date and time("2020-04-06T10:00:00Z")', {
+        '?': new Date('2020-04-06T10:30:00Z')
+      });
+
+      expect(output.value).to.be.true;
+    });
+
+
+    it('should coerce values inside lists inside contexts', function() {
+      const output = evaluate('a.b[1] = date and time("2020-04-06T10:30:00Z")', {
+        a: { b: [ new Date('2020-04-06T10:30:00Z') ] }
+      });
+
+      expect(output.value).to.be.true;
+    });
+
+
+    it('should not coerce given values in place', function() {
+
+      // given
+      const jsDate = new Date('2020-04-06T10:30:00Z');
+      const list = [ jsDate ];
+      const context = { a: { b: list } };
+
+      // when
+      const output = evaluate('a.b', context);
+
+      // then
+      expect(output.value[0]).to.be.instanceOf(FeelDateTime);
+
+      expect(context.a.b).to.equal(list);
+      expect(list[0]).to.equal(jsDate);
+    });
+
+
+    it('should not set prototype from `__proto__` entry', function() {
+
+      // given
+      const a = JSON.parse('{ "__proto__": { "polluted": true }, "b": null }');
+
+      a.b = new Date('2020-04-06T10:30:00Z');
+
+      // when
+      const output = evaluate('a', { a });
+
+      // then
+      expect(Object.getPrototypeOf(output.value)).to.equal(Object.prototype);
+      expect(Object.getOwnPropertyDescriptor(output.value, '__proto__').value).to.eql({ polluted: true });
+      expect(output.value.b).to.be.instanceOf(FeelDateTime);
+    });
+
+
+    it('should coerce values inside self-referencing contexts', function() {
+
+      // given
+      const a = { d: new Date('2020-04-06T10:30:00Z') };
+
+      a.self = a;
+
+      // when
+      const output = evaluate('[ a, a.self.self.d = date and time("2020-04-06T10:30:00Z") ]', { a });
+
+      // then
+      const [ coerced, equal ] = output.value;
+
+      expect(equal).to.be.true;
+      expect(coerced.self).to.equal(coerced);
+      expect(coerced.d).to.be.instanceOf(FeelDateTime);
+    });
+
+
+    it('should return the same copy for values read repeatedly', function() {
+
+      // given
+      const context = {
+        a: [ new Date('2020-04-06T10:30:00Z') ]
+      };
+
+      // when
+      const output = evaluate('[ a, a ]', context);
+
+      // then
+      const [ first, second ] = output.value;
+
+      expect(first).to.equal(second);
+      expect(first[0]).to.be.instanceOf(FeelDateTime);
     });
 
   });

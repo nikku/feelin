@@ -1672,6 +1672,62 @@ describe('interpreter', function() {
   });
 
 
+  describe('evaluation context', function() {
+
+    it('should not share values', function() {
+
+      // given
+      const list = [ { a: 1, b: [ 'foo', null ] }, 2, 'bar' ];
+
+      // when
+      const output = evaluate('list', { list });
+
+      // then
+      expect(output.value).to.eql(list);
+
+      expect(output.value).not.to.equal(list);
+      expect(output.value[0]).not.to.equal(list[0]);
+      expect(output.value[0].b).not.to.equal(list[0].b);
+    });
+
+
+    it('should not read unreferenced entries', function() {
+
+      // given
+      const context = {
+        a: 1,
+        b: {
+          get c() {
+            throw new Error('b.c accessed');
+          }
+        }
+      };
+
+      // when
+      const output = evaluate('a', context);
+
+      // then
+      expect(output.value).to.eql(1);
+    });
+
+
+    it('should read self-referencing context', function() {
+
+      // given
+      const a = { b: 1 };
+
+      a.self = a;
+
+      // when
+      const output = evaluate('a.self.self.b', { a });
+
+      // then
+      expect(output.value).to.eql(1);
+    });
+
+  });
+
+
   describe('implicit conversion', function() {
 
     expr('3[item > 2]', [ 3 ]);

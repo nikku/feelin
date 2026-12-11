@@ -108,6 +108,23 @@ scenario('eval: literals only, no variable references', () => {
   evaluate('{ a: [ 1, 2, 3 ], b: "foo", c: { d: true, e: 1.5, f: [ "x", "y" ] }, g: 1 + 2 * 3 }', {});
 }, { iterations: 5000, warmup: 500 });
 
+// --- large context ---
+// (a small expression against a large context, as in a template that
+// renders a list, evaluating one expression per list item and field)
+
+const largeContext = {
+  items: Array.from({ length: 500 }, (_, i) => ({
+    id: i, name: `item ${i}`, tags: [ 'a', 'b' ], nested: { value: i }
+  }))
+};
+
+scenario('eval: variable reference, large context', (i) => {
+  evaluate('item.name', {
+    ...largeContext,
+    item: largeContext.items[i % largeContext.items.length]
+  });
+}, { iterations: 5000, warmup: 500 });
+
 // --- builtins ---
 
 const list1k = bigList(1000);

@@ -28,6 +28,7 @@ import {
 
 import {
   getFromContext,
+  LazyValue,
   setEntry
 } from './utils.js';
 
@@ -1060,19 +1061,22 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
       return iterationContexts;
     }
 
-    const partial = [];
+    const results = [];
 
     for (const ctx of iterationContexts) {
 
       // iteration contexts are fresh objects (created by InExpressions),
       // so expose the partial results by mutation instead of copying
-      // the context per iteration
-      ctx.partial = partial;
+      // the context per iteration; snapshot them lazily, as FEEL values
+      // are immutable
+      const length = results.length;
 
-      partial.push(extractor(ctx));
+      ctx.partial = new LazyValue(() => results.slice(0, length));
+
+      results.push(extractor(ctx));
     }
 
-    return partial;
+    return results;
   };
 
   case 'ArithmeticExpression': return (function() {

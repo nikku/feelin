@@ -63,6 +63,29 @@ export function has(context, name) {
 }
 
 /**
+ * A context entry computed on first read.
+ */
+export class LazyValue<T> {
+  private computed = false;
+  private value: T;
+
+  constructor(private compute: () => T) {}
+
+  get(): T {
+    if (!this.computed) {
+      this.value = this.compute();
+      this.computed = true;
+    }
+
+    return this.value;
+  }
+}
+
+function resolve(value) {
+  return value instanceof LazyValue ? value.get() : value;
+}
+
+/**
  * Returns a name from context or undefined if it does not exist.
  *
  * @param {string} name
@@ -80,13 +103,13 @@ export function getFromContext(name, context) {
 
   // fast path: exact own entry, no normalization needed
   if (has(context, name)) {
-    return context[name];
+    return resolve(context[name]);
   }
 
   const normalizedName = normalizeContextKey(name);
 
   if (has(context, normalizedName)) {
-    return context[normalizedName];
+    return resolve(context[normalizedName]);
   }
 
   const entry = Object.entries(context).find(
@@ -94,7 +117,7 @@ export function getFromContext(name, context) {
   );
 
   if (entry) {
-    return entry[1];
+    return resolve(entry[1]);
   }
 
   return undefined;

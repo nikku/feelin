@@ -405,6 +405,17 @@ describe('interpreter', function() {
 
       expr('for i in 0..4 return if i = 0 then 1 else i * partial[-1]', [ 1, 1, 2, 6, 24 ]);
 
+      expr('for i in 1..3 return partial', [ [], [ [] ], [ [], [ [] ] ] ]);
+
+      expr('for i in 1..2 return { p: partial }', [ { p: [] }, { p: [ { p: [] } ] } ]);
+
+      expr('{ fns: for i in 1..3 return function() count(partial), c: fns[1]() }.c', 0);
+
+      expr('for i in 1..2 return { a: for j in 1..2 return count(partial), b: count(partial) }', [
+        { a: [ 0, 1 ], b: 0 },
+        { a: [ 0, 1 ], b: 1 }
+      ]);
+
       expr('for i in [1, 2] return i * b', [ 10, 20 ], {
         'b': 10
       });

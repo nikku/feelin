@@ -6,6 +6,8 @@ All notable changes to [feelin](https://github.com/nikku/feelin) are documented 
 
 ___Note:__ Yet to be released changes appear here._
 
+* `FIX`: expose snapshots of previous results as `partial` in `for` loops ([#190](https://github.com/nikku/feelin/pull/190))
+
 ## 8.3.1
 
 * `FIX`: restore variable lookup performance ([#186](https://github.com/nikku/feelin/pull/186))

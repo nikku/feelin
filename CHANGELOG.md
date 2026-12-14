@@ -6,6 +6,8 @@ All notable changes to [feelin](https://github.com/nikku/feelin) are documented 
 
 ___Note:__ Yet to be released changes appear here._
 
+* `PERF`: do not copy already coerced lists and contexts again on read ([#191](https://github.com/nikku/feelin/pull/191))
+
 ## 8.4.0
 
 * `PERF`: coerce context values on read, not upfront ([#189](https://github.com/nikku/feelin/pull/189))

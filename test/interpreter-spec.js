@@ -1725,6 +1725,65 @@ describe('interpreter', function() {
       expect(output.value).to.eql(1);
     });
 
+
+    describe('should not copy coerced values again', function() {
+
+      it('when reading an alias', function() {
+
+        // given
+        const x = [ 1, 2 ];
+
+        // when
+        const output = evaluate('{ a: x, b: a, c: b }', { x });
+
+        // then
+        const { a, b, c } = output.value;
+
+        expect(a).not.to.equal(x);
+        expect(b).to.equal(a);
+        expect(c).to.equal(a);
+      });
+
+
+      it('when passing through function parameters', function() {
+
+        // given
+        const x = [ 1, 2 ];
+
+        // when
+        const output = evaluate(
+          '[ x, (function(l) (function(m) m)(l))(x) ]',
+          { x }
+        );
+
+        // then
+        const [ first, second ] = output.value;
+
+        expect(first).not.to.equal(x);
+        expect(second).to.equal(first);
+      });
+
+
+      it('when reading an iteration variable', function() {
+
+        // given
+        const x = [ { id: 1 }, { id: 2 } ];
+
+        // when
+        const output = evaluate('[ x, for i in x return i ]', { x });
+
+        // then
+        const [ list, iterated ] = output.value;
+
+        expect(iterated).to.have.length(2);
+        expect(iterated[0]).to.equal(list[0]);
+        expect(iterated[1]).to.equal(list[1]);
+
+        expect(list[0]).not.to.equal(x[0]);
+      });
+
+    });
+
   });
 
 

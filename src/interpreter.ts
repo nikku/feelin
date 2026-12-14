@@ -348,6 +348,7 @@ function coerceValue(value, cache: WeakMap<object, unknown>) {
     const result = [];
 
     cache.set(value, result);
+    cache.set(result, result);
 
     for (let i = 0; i < value.length; i++) {
       result[i] = coerceValue(value[i], cache);
@@ -360,6 +361,7 @@ function coerceValue(value, cache: WeakMap<object, unknown>) {
     const result = {};
 
     cache.set(value, result);
+    cache.set(result, result);
 
     for (const [ key, entry ] of Object.entries(value)) {
       setEntry(result, key, coerceValue(entry, cache));

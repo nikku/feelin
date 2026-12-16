@@ -685,7 +685,7 @@ describe('interpreter', function() {
       expr('duration("P2Y") in [duration("P2Y")..duration("P4Y")]', true);
       expr('duration("P4Y") in [duration("P2Y")..duration("P4Y")]', true);
 
-      expr('duration("P4Y1D") in [duration("P2Y")..duration("P4Y")]', false);
+      expr('duration("P4Y1M") in [duration("P2Y")..duration("P4Y")]', false);
     });
 
 
@@ -2564,6 +2564,7 @@ describe('interpreter', function() {
         [ 'time(null)', "time('null') is not a valid time", { from: null } ],
         [ 'duration("1Y")', "duration('\"1Y\"') is not a valid duration", { from: '1Y' } ],
         [ 'duration("P999999999M")', "duration('\"P999999999M\"') is not a valid duration", { from: 'P999999999M' } ],
+        [ 'duration("P1Y2D")', "duration('\"P1Y2D\"') is not a valid duration", { from: 'P1Y2D' } ],
         [ 'date and time("2017-13-10T11:22:33")', "date and time('\"2017-13-10T11:22:33\"') is not a valid date time", { from: '2017-13-10T11:22:33' } ],
         [ 'date and time(null)', "date and time('null') is not a valid date time", { from: null } ]
       ].forEach(([ expression, message, values ]) => {

@@ -323,8 +323,6 @@ const OFFSET_SECONDS_PATTERN = /^([+-])(\d{2}):(\d{2}):(\d{2})$/;
 
 const FIXED_OFFSET_PATTERN = /^([+-])(\d{2}):(\d{2})(?::(\d{2}))?$/;
 
-const YEARS_MONTHS_PATTERN = /[YM]/;
-
 const LEAP_SECOND_PATTERN = /^\d{2}:\d{2}:60/;
 
 /**
@@ -602,17 +600,6 @@ function isYearsMonths(d: Temporal.Duration) : boolean {
 }
 
 /**
- * Whether an ISO-8601 duration literal denotes a years and months
- * duration, i.e. carries a year (`Y`) or month (`M`) component in its
- * date part. Retains the category even when the value is zero
- * (`P0Y` / `P0M` vs `P0D` / `PT0S`).
- */
-function isYearsMonthsString(str: string) : boolean {
-  const datePart = str.split('T')[0];
-  return YEARS_MONTHS_PATTERN.test(datePart);
-}
-
-/**
  * Whether two durations are equal, comparing years / months durations by
  * month and days / time durations by second (mirroring FEEL semantics).
  */
@@ -629,10 +616,14 @@ export function durationEquals(a: FeelDuration, b: FeelDuration) : boolean {
   return Math.trunc(total(a, 'second') - total(b, 'second')) === 0;
 }
 
-// the FEEL duration grammar: `P[nY][nM][nD][T[nH][nM][nS]]` with at least
-// one component; notably the ISO-8601 week designator (`W`) is not part
-// of it (see #105)
-const DURATION_PATTERN = /^-?P(?=\d|T\d)(?:\d+Y)?(?:\d+M)?(?:\d+D)?(?:T(?=\d)(?:\d+H)?(?:\d+M)?(?:\d+(?:\.\d+)?S)?)?$/;
+// the FEEL duration grammars: a years and months duration
+// `P[nY][nM]` or a days and time duration `P[nD][T[nH][nM][nS]]`, each
+// with at least one component; a literal combining both is neither
+// FEEL duration type. Notably the ISO-8601 week designator (`W`) is not
+// part of either (see #105)
+const YEARS_MONTHS_DURATION_PATTERN = /^-?P(?=\d)(?:\d+Y)?(?:\d+M)?$/;
+
+const DAYS_TIME_DURATION_PATTERN = /^-?P(?=\d|T\d)(?:\d+D)?(?:T(?=\d)(?:\d+H)?(?:\d+M)?(?:\d+(?:\.\d+)?S)?)?$/;
 
 export function duration(opts: string | number) : FeelDuration | null {
 
@@ -640,12 +631,14 @@ export function duration(opts: string | number) : FeelDuration | null {
     return new FeelDuration(Temporal.Duration.from({ milliseconds: opts }), false);
   }
 
-  if (!DURATION_PATTERN.test(opts)) {
+  const yearsMonths = YEARS_MONTHS_DURATION_PATTERN.test(opts);
+
+  if (!yearsMonths && !DAYS_TIME_DURATION_PATTERN.test(opts)) {
     return null;
   }
 
   try {
-    return new FeelDuration(Temporal.Duration.from(opts), isYearsMonthsString(opts));
+    return new FeelDuration(Temporal.Duration.from(opts), yearsMonths);
   } catch {
     return null;
   }

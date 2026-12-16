@@ -102,6 +102,14 @@ describe('interpreter', function() {
 
       expr('[ 5 ] * 2', null);
 
+      expr('duration("P1D") * "2"', null);
+
+      expr('"2" * duration("P1D")', null);
+
+      expr('date("2020-01-01") * 2', null);
+
+      expr('2 * date("2020-01-01")', null);
+
       expr('2 - [ 0 ]', null);
 
 
@@ -176,6 +184,30 @@ describe('interpreter', function() {
         expr('duration("P1Y2M") - duration("P6M") = duration("P8M")', true);
         expr('duration("P18M") + duration("P0M") = duration("P1Y6M")', true);
         expr('string(duration("P1Y") + duration("P2M"))', 'P1Y2M');
+
+        expr('2 * duration("P1Y8M")', duration('P3Y4M'));
+        expr('duration("P1Y") * 0.5', duration('P6M'));
+        expr('duration("P50M") * 0.14', duration('P7M'));
+        expr('duration("P3M") * -2', duration('-P6M'));
+        expr('duration("P1M") * 0', duration('P0M'));
+        expr('duration("P1M") * 0.5', null);
+        expr('duration("P50M") * 0.14000000000000004', null);
+        expr('duration("P1M") * 5000000000', null);
+        expr('duration("P1M") * 999999999999999999', null);
+        expr('duration("P1D") * 2', duration('P2D'));
+        expr('2 * duration("PT2H")', duration('PT4H'));
+        expr('duration("P1DT2H") * -0.5', duration('-PT13H'));
+        expr('duration("-PT2H") * -2', duration('PT4H'));
+        expr('duration("P1D") * 0', duration('PT0S'));
+        expr('duration("PT0.00000001S") * 0.1', duration('PT0.000000001S'));
+        expr('duration("-PT0.000000001S") * 2', duration('-PT0.000000002S'));
+        expr('duration("P200D") * 0.1', duration('P20D'));
+        expr('duration("P200DT0.000000001S") * 1', duration('P200DT0.000000001S'));
+        expr('duration("PT1S") * (10**-9)', duration('PT0.000000001S'));
+        expr('duration("PT0.000000001S") * 0.5', null);
+        expr('duration("P1D") * 5000000000', null);
+        expr('duration("P1D") * 999999999999999999', null);
+        expr('duration("PT1S") * (10**999)', null);
 
         // years / months and days / time durations are distinct FEEL types;
         // combining the two kinds is undefined and yields null (mirrors
@@ -2094,6 +2126,21 @@ describe('interpreter', function() {
             }
           }
         ]);
+      });
+
+      it('INVALID_ARGUMENTS for a fractional month result', function() {
+        const { value, warnings } = evaluate('0.5 * duration("P1M")');
+
+        expect(value).to.be.null;
+        expect(warnings[0].type).to.eql('INVALID_ARGUMENTS');
+        expect(warnings[0].message).to.eql("Can't multiply '0.5' by 'P1M'");
+      });
+
+      it('INVALID_ARGUMENTS for a sub-nanosecond result', function() {
+        const { value, warnings } = evaluate('duration("PT0.000000001S") * 0.5');
+
+        expect(value).to.be.null;
+        expect(warnings[0].type).to.eql('INVALID_ARGUMENTS');
       });
 
 

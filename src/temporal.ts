@@ -764,7 +764,11 @@ export function addDurations(a: FeelDuration, b: FeelDuration, sign: number) : F
  * The <years and months duration> between two dates.
  */
 export function yearsAndMonthsDuration(from: FeelDate, to: FeelDate) : FeelDuration {
-  return new FeelDuration(from.value.until(to.value, { largestUnit: 'month' }), true);
+  return new FeelDuration(from.value.until(to.value, {
+    largestUnit: 'month',
+    smallestUnit: 'month',
+    roundingMode: 'trunc'
+  }), true);
 }
 
 

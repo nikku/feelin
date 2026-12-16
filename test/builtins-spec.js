@@ -725,6 +725,13 @@ function describeBuiltins(name, evaluate) {
       expr('duration("-P1W")', null);
       expr('@"P1W"', null);
 
+      // years and months and days and time are distinct FEEL duration
+      // types; a literal combining both is neither
+      expr('duration("P1Y2D")', null);
+      expr('duration("P1MT1H")', null);
+      expr('duration("-P6M30D")', null);
+      expr('@"P1Y2DT3H"', null);
+
       // malformed duration literals are rejected
       // (per DMN TCK 1120-feel-duration-function)
       expr('duration("")', null);

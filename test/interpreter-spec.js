@@ -130,6 +130,15 @@ describe('interpreter', function() {
 
       describe('temporal arithmetic', function() {
 
+        expr('-@"P1D"', duration('-P1D'));
+        expr('-@"P1Y2M"', duration('-P1Y2M'));
+        expr('-@"-PT2H"', duration('PT2H'));
+        expr('-@"P0M"', duration('P0M'));
+        expr('+@"P1D"', null);
+        expr('+@"P1Y2M"', null);
+        expr('-@"P1DT2H"', duration('-P1DT2H'));
+        expr('-@"P99999999Y"', duration('-P99999999Y'));
+
         expr('time("23:59:00") + duration("PT2M") = time("00:01")', true);
         expr('time("00:01") - duration("PT2M") = time("23:59:00")', true);
 

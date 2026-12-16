@@ -663,6 +663,10 @@ function hasTimeComponent(d: FeelDuration) : boolean {
 
 // arithmetic ////////////////////////////////////////////////////////
 
+export function negateDuration(d: FeelDuration) : FeelDuration {
+  return new FeelDuration(d.value.negated(), d.yearsMonths);
+}
+
 export function multiplyDuration(d: FeelDuration, factor: number) : FeelDuration | null {
   if (!Number.isFinite(factor)) {
     return null;

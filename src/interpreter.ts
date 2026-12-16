@@ -44,6 +44,7 @@ import {
   subtractTemporals,
   addDurations,
   multiplyDuration,
+  negateDuration,
   toFeel
 } from './temporal.js';
 
@@ -425,15 +426,16 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
 
     const isTemporalOrDuration = (value) => isTemporal(value) || isDuration(value);
 
-    // evaluate both operands and apply `op`; operand combinations not
+    // evaluate the operands and apply `op`; operand combinations not
     // handled by `op` (it returns `undefined`) yield `null`, with a
     // warning unless both operands are temporal values
-    const arithmetic = (opName, op) => (a, b) => {
+    const arithmetic = (opName, op) => (a, b?) => {
 
-      const left = a(context);
-      const right = b(context);
+      const unary = b === undefined;
+      const left = unary ? 0 : a(context);
+      const right = (unary ? a : b)(context);
 
-      const result = op(left, right);
+      const result = op(left, right, unary);
 
       if (result !== undefined) {
         return result;
@@ -468,7 +470,11 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
         return addDurations(a, b, 1) ?? invalidType('add', a, b);
       }
     });
-    case '-': return arithmetic('subtract', (a, b) => {
+    case '-': return arithmetic('subtract', (a, b, unary) => {
+      if (unary && isDuration(b)) {
+        return negateDuration(b);
+      }
+
       if (isNumber(a) && isNumber(b)) {
         return a - b;
       }
@@ -1159,13 +1165,12 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
       }, coalecenseTypes(a, b));
     }
 
-    // unary expression (-b)
+    // unary expression (+b, -b)
     if (args.length === 2) {
       const [ op, value ] = args;
 
       return tag((context) => {
-
-        return op(context)(() => 0, value);
+        return op(context)(value);
       }, value.type);
     }
   })();

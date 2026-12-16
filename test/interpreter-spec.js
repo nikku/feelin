@@ -409,6 +409,7 @@ describe('interpreter', function() {
           a: function() external { anything: "goes" }
         }
       `, { a: null });
+
     });
 
 
@@ -695,6 +696,7 @@ describe('interpreter', function() {
       expr('duration("P4Y") in [duration("P2Y")..duration("P4Y")]', true);
 
       expr('duration("P4Y1M") in [duration("P2Y")..duration("P4Y")]', false);
+
     });
 
 
@@ -734,6 +736,7 @@ describe('interpreter', function() {
       expr('date("2024-01-01") = date("2024-01-01")', true);
       expr('date and time("2024-01-01T10:00:00") > date and time("2024-01-01T09:00:00")', true);
       expr('time("10:00:00") < time("11:00:00")', true);
+
     });
 
 
@@ -809,7 +812,6 @@ describe('interpreter', function() {
 
 
     describe('InstanceOfExpression', function() {
-
 
       function B() { }
 
@@ -1094,6 +1096,7 @@ describe('interpreter', function() {
           [ 2 ]
         ]
       });
+
     });
 
 
@@ -1298,6 +1301,7 @@ describe('interpreter', function() {
           { 'foo' : { 'bar' : 'result' } },
           'camunda'
         );
+
       });
 
 
@@ -1603,6 +1607,7 @@ describe('interpreter', function() {
 
       expr('(<= 10).end included', true);
       expr('(<= 10).end', 10);
+
     });
 
 
@@ -2137,6 +2142,7 @@ describe('interpreter', function() {
         ]);
       });
 
+
       it('INVALID_ARGUMENTS for a fractional month result', function() {
         const { value, warnings } = evaluate('0.5 * duration("P1M")');
 
@@ -2144,6 +2150,7 @@ describe('interpreter', function() {
         expect(warnings[0].type).to.eql('INVALID_ARGUMENTS');
         expect(warnings[0].message).to.eql("Can't multiply '0.5' by 'P1M'");
       });
+
 
       it('INVALID_ARGUMENTS for a sub-nanosecond result', function() {
         const { value, warnings } = evaluate('duration("PT0.000000001S") * 0.5');

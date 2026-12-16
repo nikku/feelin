@@ -211,6 +211,7 @@ function describeBuiltins(name, evaluate) {
           to:date and time("2015-01-21T10:20:00")
         ) = duration("-P1Y")
       `, true);
+
     });
 
 
@@ -919,6 +920,7 @@ function describeBuiltins(name, evaluate) {
       expr('before( [duration("P1D")..duration("P5D")], [duration("P7D")..duration("P9D")] )', true);
       expr('includes( [duration("P1D")..duration("P10D")], duration("P5D") )', true);
       expr('includes( [duration("P1D")..duration("P10D")], duration("P20D") )', false);
+
     });
 
 

@@ -508,7 +508,7 @@ const builtins = {
   // list replace(list, match, newItem)
   'list replace': fn(function(list, position, newItem, match) {
 
-    const matcher = position || match;
+    const matcher = position ?? match;
 
     if (![ 'number', 'function' ].includes(getType(matcher))) {
       return invalidArguments('list replace expects a numeric position or a match function, got {matcher}', {
@@ -516,7 +516,7 @@ const builtins = {
       });
     }
 
-    return listReplace(list, position || match, newItem);
+    return listReplace(list, matcher, newItem);
   }, [ 'list', 'any?', 'any', 'function?' ], [ 'list', 'position', 'newItem', 'match' ]),
 
   'count': fn(function(list) {
@@ -1489,7 +1489,16 @@ function stddev(array) {
 function listReplace(list, matcher, newItem) {
 
   if (isNumber(matcher)) {
-    return [ ...list.slice(0, matcher - 1), newItem, ...list.slice(matcher) ];
+    const position = Math.trunc(matcher);
+    const index = position < 0 ? list.length + position : position - 1;
+
+    if (!(index >= 0 && index < list.length)) {
+      return invalidArguments('list replace position {position} is out of bounds', {
+        position: matcher
+      });
+    }
+
+    return [ ...list.slice(0, index), newItem, ...list.slice(index + 1) ];
   }
 
   return list.map((item, _idx) => {

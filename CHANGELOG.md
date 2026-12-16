@@ -6,6 +6,13 @@ All notable changes to [feelin](https://github.com/nikku/feelin) are documented 
 
 ___Note:__ Yet to be released changes appear here._
 
+## 8.7.0
+
+* `FEAT`: validate `list replace` positions ([#198](https://github.com/nikku/feelin/pull/198))
+* `FIX`: support negative positions in `list replace` ([#198](https://github.com/nikku/feelin/pull/198))
+* `FIX`: support unary minus on durations ([#197](https://github.com/nikku/feelin/issues/197), [#199](https://github.com/nikku/feelin/pull/199))
+* `FIX`: reject mixed duration literals ([#200](https://github.com/nikku/feelin/pull/200))
+
 ## 8.6.0
 
 * `FEAT`: multiply durations by numbers ([#193](https://github.com/nikku/feelin/issues/193))

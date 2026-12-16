@@ -6,6 +6,8 @@ All notable changes to [feelin](https://github.com/nikku/feelin) are documented 
 
 ___Note:__ Yet to be released changes appear here._
 
+* `DEPS`: update to `lezer-feel@3.1.0`
+
 ## 8.7.0
 
 * `FEAT`: validate `list replace` positions ([#198](https://github.com/nikku/feelin/pull/198))

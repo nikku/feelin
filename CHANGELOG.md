@@ -6,6 +6,7 @@ All notable changes to [feelin](https://github.com/nikku/feelin) are documented 
 
 ___Note:__ Yet to be released changes appear here._
 
+* `FEAT`: multiply durations by numbers ([#193](https://github.com/nikku/feelin/issues/193))
 * `FIX`: truncate years and months duration to whole months ([#192](https://github.com/nikku/feelin/issues/192), [#193](https://github.com/nikku/feelin/issues/193))
 
 ## 8.5.0

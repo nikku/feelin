@@ -188,6 +188,7 @@ function describeBuiltins(name, evaluate) {
 
       expr('years and months duration(date("2011-12-22"), date("2013-08-24"))', duration('P1Y8M'));
       expr('date("2011-12-22") + years and months duration(date("2011-12-22"), date("2013-08-24"))', date('2013-08-22'));
+      expr('years and months duration(date("2011-12-22"), date("2013-08-24")) * 2', duration('P3Y4M'));
       expr('years and months duration(date("2020-01-01"), date("2020-02-28"))', duration('P1M'));
       expr('years and months duration(date("2020-02-28"), date("2020-01-01"))', duration('-P1M'));
 

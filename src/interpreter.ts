@@ -43,6 +43,7 @@ import {
   addDuration,
   subtractTemporals,
   addDurations,
+  multiplyDuration,
   toFeel
 } from './temporal.js';
 
@@ -410,6 +411,18 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
       return null;
     };
 
+    const invalidArguments = (opName, left, right) => {
+      interpreterContext.addWarning(node, 'INVALID_ARGUMENTS', {
+        template: `Can't ${opName} {left} by {right}`,
+        values: {
+          left,
+          right
+        }
+      });
+
+      return null;
+    };
+
     const isTemporalOrDuration = (value) => isTemporal(value) || isDuration(value);
 
     // evaluate both operands and apply `op`; operand combinations not
@@ -475,6 +488,14 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
     case '*': return arithmetic('multiply', (a, b) => {
       if (isNumber(a) && isNumber(b)) {
         return a * b;
+      }
+
+      if (isDuration(a) && isNumber(b)) {
+        return multiplyDuration(a, b) ?? invalidArguments('multiply', a, b);
+      }
+
+      if (isNumber(a) && isDuration(b)) {
+        return multiplyDuration(b, a) ?? invalidArguments('multiply', a, b);
       }
     });
     case '/': return arithmetic('divide', (a, b) => {

@@ -670,6 +670,75 @@ function hasTimeComponent(d: FeelDuration) : boolean {
 
 // arithmetic ////////////////////////////////////////////////////////
 
+export function multiplyDuration(d: FeelDuration, factor: number) : FeelDuration | null {
+  if (!Number.isFinite(factor)) {
+    return null;
+  }
+
+  try {
+    if (d.yearsMonths) {
+      const total = d.value.years * 12 + d.value.months;
+      let months = total * factor;
+
+      // Recover whole-month products affected only by floating-point error.
+      if (!Number.isInteger(months) && Math.round(months) / total === factor) {
+        months = Math.round(months);
+      }
+
+      if (!Number.isSafeInteger(months)) {
+        return null;
+      }
+
+      return new FeelDuration(Temporal.Duration.from({ months }), true);
+    }
+
+    const { days, hours, minutes, seconds, milliseconds, microseconds, nanoseconds } = d.value;
+    const nanosPerDay = 86400000000000n;
+    const total = BigInt(days) * nanosPerDay +
+      BigInt(hours) * 3600000000000n +
+      BigInt(minutes) * 60000000000n +
+      BigInt(seconds) * 1000000000n +
+      BigInt(milliseconds) * 1000000n +
+      BigInt(microseconds) * 1000n +
+      BigInt(nanoseconds);
+
+    // Scale integer nanoseconds by the factor's decimal form without losing precision.
+    const [ coefficient, exponent = '0' ] = String(factor).split('e');
+    const [ whole, fraction = '' ] = coefficient.split('.');
+    const scale = fraction.length - Number(exponent);
+    let result = total * BigInt(whole + fraction);
+
+    if (scale > 0) {
+      const divisor = 10n ** BigInt(scale);
+
+      if (result % divisor !== 0n) {
+        return null;
+      }
+
+      result /= divisor;
+    } else {
+      result *= 10n ** BigInt(-scale);
+    }
+
+    const resultDays = Number(result / nanosPerDay);
+
+    if (!Number.isSafeInteger(resultDays)) {
+      return null;
+    }
+
+    return new FeelDuration(Temporal.Duration.from({
+      days: resultDays,
+      nanoseconds: Number(result % nanosPerDay)
+    }), false);
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return null;
+    }
+
+    throw error;
+  }
+}
+
 /**
  * Add (`sign > 0`) or subtract (`sign < 0`) a duration from a temporal
  * instant, returning a new temporal instant.

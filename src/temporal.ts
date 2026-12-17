@@ -325,6 +325,8 @@ const FIXED_OFFSET_PATTERN = /^([+-])(\d{2}):(\d{2})(?::(\d{2}))?$/;
 
 const LEAP_SECOND_PATTERN = /^\d{2}:\d{2}:60/;
 
+const END_OF_DAY_PATTERN = /T24:00:00(?:\.0{1,9})?$/;
+
 /**
  * Split a trailing time zone indicator off an ISO date / time string.
  *
@@ -1032,7 +1034,13 @@ export function parseDateTime(str: string) : FeelDateTime | null {
       return null;
     }
 
-    return new FeelDateTime(Temporal.PlainDateTime.from(value), zone);
+    // Temporal rejects hour 24; FEEL treats exact end of day as the next midnight.
+    const endOfDay = END_OF_DAY_PATTERN.test(value);
+    const dateTime = Temporal.PlainDateTime.from(
+      endOfDay ? value.replace(END_OF_DAY_PATTERN, 'T00:00:00') : value
+    );
+
+    return new FeelDateTime(endOfDay ? dateTime.add({ days: 1 }) : dateTime, zone);
   } catch {
     return null;
   }

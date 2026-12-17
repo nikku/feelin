@@ -52,6 +52,35 @@ describe('temporal', function() {
   });
 
 
+  describe('end of day', function() {
+
+    it('should carry date-time literals at 24:00:00 to the next day', function() {
+      const { value, warnings } = evaluate('@"2021-01-01T24:00:00" + @"PT1S"');
+
+      expect(warnings).to.eql([]);
+      expect(value.toString()).to.eql('2021-01-02T00:00:01');
+    });
+
+
+    it('should preserve the zone and use the next calendar date', function() {
+      expect(dateAndTime('2020-02-29T24:00:00+05:30').toString()).to.eql('2020-03-01T00:00:00+05:30');
+      expect(dateAndTime('2020-12-31T24:00:00.000@Europe/Paris').toString()).to.eql(
+        '2021-01-01T00:00:00@Europe/Paris'
+      );
+    });
+
+
+    it('should reject times after 24:00:00 and invalid dates', function() {
+      expect(dateAndTime('2021-01-01T24:00:01')).to.eql(null);
+      expect(dateAndTime('2021-01-01T24:01:00')).to.eql(null);
+      expect(dateAndTime('2021-01-01T24:00:00.001')).to.eql(null);
+      expect(dateAndTime('2021-02-29T24:00:00')).to.eql(null);
+      expect(time('24:00:00')).to.eql(null);
+    });
+
+  });
+
+
   describe('unwrap()', function() {
 
     it('should unwrap a date to Temporal.PlainDate', function() {

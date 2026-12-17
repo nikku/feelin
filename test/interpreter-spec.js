@@ -130,6 +130,26 @@ describe('interpreter', function() {
 
       describe('temporal arithmetic', function() {
 
+        expr('@"P10D" / 10', duration('P1D'));
+        expr('@"P10D" / @"P5D"', 2);
+        expr('@"P1Y" / 3', duration('P4M'));
+        expr('@"P10Y11M" / 2.5', duration('P4Y4M'));
+        expr('@"P10Y11M" / -2.5', duration('-P4Y4M'));
+        expr('@"P5M" / 2', duration('P3M'));
+        expr('@"-P5M" / 2', duration('-P2M'));
+        expr('@"P10DT23H" / 2.5', duration('P4DT9H12M'));
+        expr('@"P1Y" / @"P8M"', 1.5);
+        expr('@"-P10D" / 2.25', duration('-P4DT10H40M'));
+        expr('@"PT0.000000003S" / 3', duration('PT0.000000001S'));
+        expr('@"PT0.000000001S" / @"PT0.000000002S"', 0.5);
+        expr('@"P0M" / @"P2M"', 0);
+        expr('@"P1D" / @"P0D"', null);
+        expr('@"P1M" / @"P0M"', null);
+        expr('@"P1D" / @"P1M"', null);
+        expr('@"P1M" / @"P1D"', null);
+        expr('@"P1D" / 0', null);
+        expr('3 / @"P1D"', null);
+
         expr('-@"P1D"', duration('-P1D'));
         expr('-@"P1Y2M"', duration('-P1Y2M'));
         expr('-@"-PT2H"', duration('PT2H'));

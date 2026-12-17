@@ -667,6 +667,33 @@ export function negateDuration(d: FeelDuration) : FeelDuration {
   return new FeelDuration(d.value.negated(), d.yearsMonths);
 }
 
+const NANOS_PER_DAY = 86400000000000n;
+
+function durationNanoseconds(d: FeelDuration) : bigint {
+  const { days, hours, minutes, seconds, milliseconds, microseconds, nanoseconds } = d.value;
+
+  return BigInt(days) * NANOS_PER_DAY +
+    BigInt(hours) * 3600000000000n +
+    BigInt(minutes) * 60000000000n +
+    BigInt(seconds) * 1000000000n +
+    BigInt(milliseconds) * 1000000n +
+    BigInt(microseconds) * 1000n +
+    BigInt(nanoseconds);
+}
+
+function fromDurationNanoseconds(nanoseconds: bigint) : FeelDuration | null {
+  const days = Number(nanoseconds / NANOS_PER_DAY);
+
+  if (!Number.isSafeInteger(days)) {
+    return null;
+  }
+
+  return new FeelDuration(Temporal.Duration.from({
+    days,
+    nanoseconds: Number(nanoseconds % NANOS_PER_DAY)
+  }), false);
+}
+
 export function multiplyDuration(d: FeelDuration, factor: number) : FeelDuration | null {
   if (!Number.isFinite(factor)) {
     return null;
@@ -689,15 +716,7 @@ export function multiplyDuration(d: FeelDuration, factor: number) : FeelDuration
       return new FeelDuration(Temporal.Duration.from({ months }), true);
     }
 
-    const { days, hours, minutes, seconds, milliseconds, microseconds, nanoseconds } = d.value;
-    const nanosPerDay = 86400000000000n;
-    const total = BigInt(days) * nanosPerDay +
-      BigInt(hours) * 3600000000000n +
-      BigInt(minutes) * 60000000000n +
-      BigInt(seconds) * 1000000000n +
-      BigInt(milliseconds) * 1000000n +
-      BigInt(microseconds) * 1000n +
-      BigInt(nanoseconds);
+    const total = durationNanoseconds(d);
 
     // Scale integer nanoseconds by the factor's decimal form without losing precision.
     const [ coefficient, exponent = '0' ] = String(factor).split('e');
@@ -717,16 +736,7 @@ export function multiplyDuration(d: FeelDuration, factor: number) : FeelDuration
       result *= 10n ** BigInt(-scale);
     }
 
-    const resultDays = Number(result / nanosPerDay);
-
-    if (!Number.isSafeInteger(resultDays)) {
-      return null;
-    }
-
-    return new FeelDuration(Temporal.Duration.from({
-      days: resultDays,
-      nanoseconds: Number(result % nanosPerDay)
-    }), false);
+    return fromDurationNanoseconds(result);
   } catch (error) {
     if (error instanceof RangeError) {
       return null;
@@ -735,6 +745,58 @@ export function multiplyDuration(d: FeelDuration, factor: number) : FeelDuration
     throw error;
   }
 }
+
+/**
+ * Divide a duration by a scalar, or compute a ratio between durations
+ * of the same FEEL kind.
+ */
+export function divideDuration(a: FeelDuration, b: FeelDuration | number) : FeelDuration | number | null {
+  if (typeof b !== 'number') {
+    if (a.yearsMonths !== b.yearsMonths || b.value.sign === 0) {
+      return null;
+    }
+
+    if (a.yearsMonths) {
+      return (a.value.years * 12 + a.value.months) / (b.value.years * 12 + b.value.months);
+    }
+
+    return Number(durationNanoseconds(a)) / Number(durationNanoseconds(b));
+  }
+
+  if (b === 0 || !Number.isFinite(b)) {
+    return null;
+  }
+
+  try {
+    if (a.yearsMonths) {
+      const months = Math.round((a.value.years * 12 + a.value.months) / b);
+
+      return Number.isSafeInteger(months)
+        ? new FeelDuration(Temporal.Duration.from({ months: months || 0 }), true)
+        : null;
+    }
+
+    // Divide in integer nanoseconds, avoiding a rounded floating-point
+    // reciprocal (for example, three nanoseconds divided by three).
+    const [ coefficient, exponent = '0' ] = String(b).split('e');
+    const [ whole, fraction = '' ] = coefficient.split('.');
+    const scale = fraction.length - Number(exponent);
+    const denominator = BigInt(whole + fraction);
+    const total = durationNanoseconds(a);
+    const result = scale > 0
+      ? total * 10n ** BigInt(scale) / denominator
+      : total / (denominator * 10n ** BigInt(-scale));
+
+    return fromDurationNanoseconds(result);
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return null;
+    }
+
+    throw error;
+  }
+}
+
 
 /**
  * Add (`sign > 0`) or subtract (`sign < 0`) a duration from a temporal

@@ -30,6 +30,7 @@ import {
 import {
   getFromContext,
   LazyValue,
+  parseString,
   setEntry
 } from './utils.js';
 
@@ -1597,73 +1598,6 @@ function matchesType(value, descriptor, context) : boolean {
 function conformsToType(value, descriptor, context) : boolean {
   return getType(value) === 'nil' || matchesType(value, descriptor, context);
 }
-
-function parseString(str: string) {
-
-  if (str.startsWith('"')) {
-    str = str.slice(1);
-  }
-
-  if (str.endsWith('"')) {
-    str = str.slice(0, -1);
-  }
-
-  return str.replace(/(\\")|(\\\\)|(\\n)|(\\r)|(\\t)|(\\u[a-fA-F0-9]{5,6})|((?:\\u[a-fA-F0-9]{1,4})+)/ig, function(substring: string, ...groups: any[]) {
-
-    const [
-      quotes,
-      backslash,
-      newline,
-      carriageReturn,
-      tab,
-      codePoint,
-      charCodes
-    ] = groups;
-
-    if (quotes) {
-      return '"';
-    }
-
-    if (newline) {
-      return '\n';
-    }
-
-    if (carriageReturn) {
-      return '\r';
-    }
-
-    if (tab) {
-      return '\t';
-    }
-
-    if (backslash) {
-      return '\\';
-    }
-
-    const escapePattern = /\\u([a-fA-F0-9]+)/ig;
-
-    if (codePoint) {
-      const codePointMatch = escapePattern.exec(codePoint);
-
-      return String.fromCodePoint(parseInt(codePointMatch[1], 16));
-    }
-
-    if (charCodes) {
-      const chars = [];
-
-      let charCodeMatch;
-
-      while ((charCodeMatch = escapePattern.exec(substring)) !== null) {
-        chars.push(parseInt(charCodeMatch[1], 16));
-      }
-
-      return String.fromCharCode(...chars);
-    }
-
-    throw new Error('illegal match');
-  });
-}
-
 
 type LintError = {
   message: string

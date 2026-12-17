@@ -33,6 +33,19 @@ function describeBuiltins(name, evaluate) {
 
     describe('Conversion', function() {
 
+      expr('2 in range("[1..3]")', true);
+      expr('1 in range(from: " ]1..3[ ")', false);
+      expr('range((string("[1..3]"))) = [1..3]', true);
+      expr(String.raw`range("[\"a..b\"..\"z\"]") = ["a..b".."z"]`, true);
+      expr(String.raw`range("[date(\"1970-01-01\")..@\"1970-01-02\"]") = [@"1970-01-01"..@"1970-01-02"]`, true);
+      expr(String.raw`range("[date(string(\"1970-01-01\"))..date(\"1970-01-02\")]")`, null);
+      expr(String.raw`range("[@\"P1M\"..@\"P2D\"]")`, null);
+      expr(String.raw`range("[\"z\"..\"a\"]")`, null);
+      expr('range("[3..1]")', null);
+      expr('range("[1..]")', null);
+      expr('range(">=2")', null);
+      expr('range("[1 + 1..3]")', null);
+
       expr(`
         date(
           date and time("2012-12-25T11:00:00Z")

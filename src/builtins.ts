@@ -1,3 +1,5 @@
+import type { SyntaxNode } from '@lezer/common';
+
 import {
   isType,
   isArray,
@@ -14,6 +16,7 @@ import {
 
 import {
   before,
+  createRange,
   meets,
   includes as includesRange
 } from './range.js';
@@ -29,6 +32,7 @@ import {
   has,
   isNotImplemented,
   notImplemented,
+  parseString,
   setEntry
 } from './utils.js';
 
@@ -52,6 +56,9 @@ import {
 } from './temporal.js';
 
 
+import { parseExpression } from './parser.js';
+
+
 const names = [
 
   // 10.3.4.1 Conversion functions
@@ -61,6 +68,7 @@ const names = [
   'number',
   'string',
   'duration',
+  'range',
   'years and months duration',
 
   // 10.3.4.2 Boolean function
@@ -333,6 +341,8 @@ const builtins = {
 
     return invalidArguments('time({from}) is not a valid time', { from: from ?? hour });
   }, [ 'any?', 'number?', 'number?', 'any?', 'any?' ], [ 'hour', 'minute', 'second', 'offset', 'from' ]),
+
+  'range': fn(rangeFromString, [ 'string' ], [ 'from' ]),
 
   'duration': fn(function(from) {
 
@@ -1265,6 +1275,133 @@ function fn(fnDefinition, argDefinitions, parameterNames = null) {
   wrappedFn.$args = parameterNames;
 
   return wrappedFn;
+}
+
+/**
+ * Decode range endpoints as literals, not as general FEEL expressions.
+ * The only permitted calls are the built-in temporal constructors with
+ * literal arguments.
+ */
+function rangeEndpoint(input: string, node: SyntaxNode) {
+  const source = input.slice(node.from, node.to);
+
+  if (node.name === 'NumericLiteral') {
+    const value = Number(source);
+
+    return Number.isFinite(value) ? value : null;
+  }
+
+  if (node.name === 'StringLiteral') {
+    return parseString(source);
+  }
+
+  if (node.name !== 'DateTimeLiteral') {
+    return null;
+  }
+
+  const head = node.firstChild;
+
+  if (head?.name === 'AtLiteral' && head.firstChild?.name === 'StringLiteral') {
+    const literal = head.firstChild;
+    const value = builtins['@'](parseString(input.slice(literal.from, literal.to)));
+
+    return isInvocationFailure(value) ? null : value;
+  }
+
+  if (head?.name !== 'DateTimeConstructor') {
+    return null;
+  }
+
+  const name = head.firstChild?.name === 'date' && head.lastChild?.name === 'time'
+    ? 'date and time'
+    : head.firstChild?.name;
+
+  if (name !== 'date' && name !== 'time' && name !== 'date and time' && name !== 'duration') {
+    return null;
+  }
+
+  const parameters = node.getChild('PositionalParameters');
+
+  if (!parameters) {
+    return null;
+  }
+
+  const args = [];
+
+  for (let part = parameters.firstChild; part; part = part.nextSibling) {
+    if (part.name === ',') {
+      continue;
+    }
+
+    if (part.name !== 'StringLiteral' && part.name !== 'NumericLiteral') {
+      return null;
+    }
+
+    const arg = rangeEndpoint(input, part);
+
+    if (arg === null) {
+      return null;
+    }
+
+    args.push(arg);
+  }
+
+  const value = builtins[name](...args);
+
+  return isInvocationFailure(value) ? null : value;
+}
+
+function rangeFromString(input: string) {
+  const tree = parseExpression(input, {}, undefined);
+  let invalid = false;
+
+  tree.iterate({
+    enter(node) {
+      if (node.type.isError) {
+        invalid = true;
+      }
+    }
+  });
+
+  const expression = tree.topNode.firstChild;
+  const interval = expression?.name === 'SimplePositiveUnaryTest' ? expression.firstChild : null;
+
+  if (invalid || interval?.name !== 'Interval' || interval.nextSibling || expression?.nextSibling) {
+    return null;
+  }
+
+  const bounds = [];
+
+  for (let node = interval.firstChild; node; node = node.nextSibling) {
+    bounds.push(node);
+  }
+
+  if (bounds.length !== 5 || bounds[2].name !== '..') {
+    return null;
+  }
+
+  const [ opening, left, , right, closing ] = bounds;
+
+  try {
+    const start = rangeEndpoint(input, left);
+    const end = rangeEndpoint(input, right);
+
+    if (start == null || end == null || getType(start) !== getType(end)) {
+      return null;
+    }
+
+    if (isDuration(start) && isDuration(end) && start.yearsMonths !== end.yearsMonths) {
+      return null;
+    }
+
+    if ((toComparable(start) ?? start) > (toComparable(end) ?? end)) {
+      return null;
+    }
+
+    return createRange(start, end, opening.name === '[', closing.name === ']');
+  } catch {
+    return null;
+  }
 }
 
 function sum(list) {

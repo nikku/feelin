@@ -143,6 +143,19 @@ class InterpreterContext {
     });
   }
 
+  /**
+   * Execute the given function, dropping the warnings it creates.
+   */
+  withoutWarnings<T>(fn: () => T): T {
+    const count = this.warnings.length;
+
+    const result = fn();
+
+    this.warnings.length = count;
+
+    return result;
+  }
+
   getWarnings(): Warning[] {
     return this.warnings;
   }
@@ -1217,7 +1230,28 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
       return null;
     }
 
-    const type = filterFn.type;
+    const getItemContext = (el) => ({
+      ...context,
+      item: el,
+      ...el
+    });
+
+    // a[b]
+    // a[b()]
+    // yields a test or an index, only known once evaluated for an item
+    const isItemTest = () => interpreterContext.withoutWarnings(() => {
+      for (const el of filterTarget) {
+        const result = filterFn(getItemContext(el));
+
+        if (result !== null) {
+          return isBoolean(result);
+        }
+      }
+
+      return false;
+    });
+
+    const type = filterFn.type === 'any' && isItemTest() ? 'test' : filterFn.type;
 
     // a[1]
     // a[true]
@@ -1263,13 +1297,7 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
 
       return filterTarget.map(el => {
 
-        const iterationContext = {
-          ...context,
-          item: el,
-          ...el
-        };
-
-        let result = filterFn(iterationContext);
+        let result = filterFn(getItemContext(el));
 
         // test is fn(val) => boolean SimpleUnaryTest
         if (typeof result === 'function') {

@@ -965,6 +965,8 @@ function offsetZone(offset: FeelDuration) : string {
 
 // parsing ///////////////////////////////////////////////////////////
 
+const DATE_PATTERN = /^\+?\d{4,}-\d{2}-\d{2}$/;
+
 /**
  * Parse a FEEL <date> string (`2020-01-01`).
  *
@@ -974,6 +976,11 @@ export function parseDate(str: string) : FeelDate | null {
 
   if (str.startsWith('-')) {
     throw notImplemented('negative date');
+  }
+
+  // reject date and time strings, which Temporal.PlainDate#from accepts
+  if (!DATE_PATTERN.test(str)) {
+    return null;
   }
 
   try {

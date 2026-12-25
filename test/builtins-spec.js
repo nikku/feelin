@@ -47,6 +47,13 @@ function describeBuiltins(name, evaluate) {
         ) = date("2012-12-25")
       `, true);
 
+      // `date(from)` only accepts a date string (see #180)
+      expr('date("2025-07-16T13:07:51.406+02:00")', null);
+      expr('date("2025-07-16T13:07:51")', null);
+      expr('date("2025-07-16 13:07:51")', null);
+      expr('date("2025-07-16Z")', null);
+      expr('date(string(date(10000, 1, 1))) = date(10000, 1, 1)', true);
+
       expr(`
         date and time ("2012-12-24T23:59:00") =
           date and time (

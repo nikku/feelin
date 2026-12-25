@@ -1058,6 +1058,19 @@ describe('interpreter', function() {
         a() { return 2; }
       });
 
+      expr('["Ann", "Bob"][starts with(item, "A")]', [ 'Ann' ]);
+
+      expr('[{a: "Ann"}, {a: "Bob"}][contains(a, "A")]', [ { a: 'Ann' } ]);
+      expr('[{b: 1}, {a: "Ann"}][contains(a, "A")]', [ { a: 'Ann' } ]);
+
+      expr('[{a: "Ann"}, {a: "Bob"}][contains(a, "A")]', [ { a: 'Ann' } ], { a: 'Bob' });
+
+      expr('[{a: 1}, {a: 2}][not(a = 1)]', [ { a: 2 } ]);
+
+      expr('[{a: true}, {a: false}][a]', [ { a: true } ]);
+
+      expr('["A", "B", "C"][count([ 1, 2 ])]', 'B');
+
       expr('items[some t in item satisfies t = 1]', [
         [ 1 ]
       ], {

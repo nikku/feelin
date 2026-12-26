@@ -739,11 +739,19 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
   // expression ".." expression
   case 'IterationContext': return (context) => {
 
-    const a = args[0](context);
+    const start = args[0](context);
 
-    const b = args[2] && args[2](context);
+    if (!args[2]) {
+      return start;
+    }
 
-    return b ? createRange(a, b) : a;
+    const end = args[2](context);
+
+    if (end === null) {
+      return null;
+    }
+
+    return createRange(start, end);
   };
 
   case 'Type': return args[0];

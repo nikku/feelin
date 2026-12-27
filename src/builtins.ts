@@ -20,6 +20,7 @@ import {
 
 import {
   invalidArguments,
+  InvocationFailure,
   isInvocationFailure,
   parseParameterNames
 } from './function.js';
@@ -1349,12 +1350,18 @@ function distinctLists(lists) {
   return result;
 }
 
-function flatten<T>(list: (T | T[])[]): T[] {
+/**
+ * Flatten nested lists; rejects a cyclic list.
+ */
+function flatten<T>(list: (T | T[])[]): T[] | InvocationFailure {
 
   const result: T[] = [];
 
   // explicit stack of [array, index] frames, deepest list on top
   const stack: [ (T | T[])[], number ][] = [ [ list, 0 ] ];
+
+  // lists on the stack, to detect cycles
+  const open = new Set([ list ]);
 
   while (stack.length) {
     const frame = stack[stack.length - 1];
@@ -1362,6 +1369,7 @@ function flatten<T>(list: (T | T[])[]): T[] {
 
     if (index >= items.length) {
       stack.pop();
+      open.delete(items);
       continue;
     }
 
@@ -1370,6 +1378,12 @@ function flatten<T>(list: (T | T[])[]): T[] {
     const item = items[index];
 
     if (Array.isArray(item)) {
+
+      if (open.has(item)) {
+        return invalidArguments('flatten(list) does not accept a cyclic list');
+      }
+
+      open.add(item);
       stack.push([ item, 0 ]);
     } else if (item !== undefined) {
       result.push(item);

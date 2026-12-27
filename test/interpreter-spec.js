@@ -2530,6 +2530,35 @@ describe('interpreter', function() {
       });
 
 
+      it('INVALID_ARGUMENTS on flatten(list) with list containing itself', function() {
+
+        // given
+        const list = [ 1 ];
+        list.push([ list ]);
+
+        // when
+        const {
+          value,
+          warnings
+        } = evaluate('flatten(list)', { list });
+
+        // then
+        expect(value).to.be.null;
+
+        expect(warnings).to.eql([
+          {
+            type: 'INVALID_ARGUMENTS',
+            message: 'flatten(list) does not accept a cyclic list',
+            position: { from: 0, to: 13 },
+            details: {
+              template: 'flatten(list) does not accept a cyclic list',
+              values: {}
+            }
+          }
+        ]);
+      });
+
+
       it('UNSUPPORTED', function() {
 
         // when

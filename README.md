@@ -74,6 +74,11 @@ npm run tck
 * [feel-playground](https://github.com/nikku/feel-playground) - Interactive playground to learn the FEEL language
 
 
+## Security Considerations
+
+[feelin](https://github.com/nikku/feelin) evaluates FEEL expressions without limiting execution time or memory. Thus, it is not safe to use on untrusted input.
+
+
 ## License
 
 MIT

@@ -20,6 +20,8 @@ import { isFunction } from './function.js';
 
 import { has } from './utils.js';
 
+import { runCheck } from './check.js';
+
 export {
   isDate,
   isTime,
@@ -148,6 +150,8 @@ export function isString(obj) : obj is string {
 }
 
 export function equals(a, b, strict = false) {
+  runCheck();
+
   if (
     a === null && b !== null ||
     a !== null && b === null

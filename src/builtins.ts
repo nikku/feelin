@@ -25,6 +25,8 @@ import {
   parseParameterNames
 } from './function.js';
 
+import { runCheck } from './check.js';
+
 import {
   getFromContext,
   has,
@@ -1300,6 +1302,8 @@ function distinctLists(lists) {
   };
 
   for (const list of lists) {
+    runCheck();
+
     for (const e of list) {
 
       // NaN excluded: it is never equal to itself per equals() and
@@ -1375,6 +1379,8 @@ function flatten<T>(list: (T | T[])[]): T[] | InvocationFailure {
 
     frame[1]++;
 
+    runCheck();
+
     const item = items[index];
 
     if (Array.isArray(item)) {
@@ -1410,6 +1416,7 @@ function escapeStr(str) {
 }
 
 function toString(obj, wrap = false) {
+  runCheck();
 
   const type = getType(obj);
 

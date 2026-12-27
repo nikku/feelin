@@ -2,6 +2,8 @@ import { toComparable } from './temporal.js';
 
 import { getType } from './types.js';
 
+import { runCheck } from './check.js';
+
 /**
  * The FEEL types whose values are temporal instants (`date`, `time` and
  * `date and time`). They are mutually incomparable: a value of one type is
@@ -157,6 +159,7 @@ function beforeEnd(value, end, endIncluded) {
 }
 
 function rangeIncludes(range: FeelRange, value: RangeValue | null) : boolean | null {
+  runCheck();
 
   let { start, end } = range;
   let startIncluded = range['start included'];

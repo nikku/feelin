@@ -6,6 +6,7 @@ All notable changes to [feelin](https://github.com/nikku/feelin) are documented 
 
 ___Note:__ Yet to be released changes appear here._
 
+* `FEAT`: support `check` to keep track of, and stop evaluation ([#147](https://github.com/nikku/feelin/issues/147), [#215](https://github.com/nikku/feelin/pull/215))
 * `FIX`: evaluate exponent literals without decimal point, such as `1e3` ([#213](https://github.com/nikku/feelin/pull/213))
 
 ## 8.9.0

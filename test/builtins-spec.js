@@ -412,6 +412,7 @@ function describeBuiltins(name, evaluate) {
       expr('distinct values([1,2,3,2,1])', [ 1,2,3 ]);
 
       expr('flatten([[1,2],[[3]], 4])', [ 1,2,3,4 ]);
+      expr('{ a: [ 1 ], b: flatten([ a, [ a ], a ]) }.b', [ 1, 1, 1 ]);
 
       expr('product( 2, 3, 4)', 24);
       expr('product([ 2, 3, 4 ])', 24);

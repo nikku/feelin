@@ -76,7 +76,23 @@ npm run tck
 
 ## Security Considerations
 
-[feelin](https://github.com/nikku/feelin) evaluates FEEL expressions without limiting execution time or memory. Thus, it is not safe to use on untrusted input.
+[feelin](https://github.com/nikku/feelin) is not a sandbox: It evaluates FEEL expressions without limiting execution time or memory. Thus, it is not safe to use on untrusted input.
+
+Pass a `check` to keep track of an ongoing evaluation. It is called repeatedly, and may throw to stop the evaluation, for example after a timeout:
+
+```javascript
+const end = performance.now() + 5000;
+
+evaluate(expression, context, undefined, {
+  check() {
+    if (performance.now() > end) {
+      throw new Error('timeout');
+    }
+  }
+});
+```
+
+A `check` does not abort blocking operations in flight, such as a regular expression that backtracks excessively (ReDoS).
 
 
 ## License

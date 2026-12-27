@@ -23,6 +23,11 @@ import {
 } from './range.js';
 
 import {
+  runCheck,
+  withCheck
+} from './check.js';
+
+import {
   isInvocationFailure,
   wrapFunction
 } from './function.js';
@@ -84,6 +89,15 @@ export type EvaluationResult<T> = {
  * Context passed to the interpreter as global variables.
  */
 export type EvalContext = Record<string, unknown>;
+
+export type EvaluationOptions = {
+
+  /**
+   * Called repeatedly to keep track of an ongoing evaluation.
+   * May throw to stop it; the error is passed on to the caller.
+   */
+  check?: () => void;
+};
 
 export class SyntaxError extends Error {
 
@@ -282,21 +296,22 @@ const LIST_OR_RANGE = new Set([ 'list', 'range' ]);
 export function unaryTest(
     expression: string,
     evalContext: EvalContext = {},
-    dialect?: string
+    dialect?: string,
+    options: EvaluationOptions = {}
 ) : EvaluationResult<boolean | null> {
 
   const interpreterContext = new InterpreterContext();
 
   const value = evalContext['?'] !== undefined ? interpreterContext.coerce(evalContext['?']) : null;
 
-  const {
-    root
-  } = interpreter.unaryTest(expression, evalContext, dialect, interpreterContext);
+  const testResult = withCheck(options.check, () => {
+    const {
+      root
+    } = interpreter.unaryTest(expression, evalContext, dialect, interpreterContext);
 
-  // root = fn(ctx) => test(val)
-  const test = root(evalContext);
-
-  const testResult = test(value);
+    // root = fn(ctx) => test(val)
+    return root(evalContext)(value);
+  });
 
   return {
     value: testResult,
@@ -307,18 +322,20 @@ export function unaryTest(
 export function evaluate(
     expression: string,
     evalContext: EvalContext = {},
-    dialect?: string
+    dialect?: string,
+    options: EvaluationOptions = {}
 ): EvaluationResult<unknown> {
 
   const interpreterContext = new InterpreterContext();
 
-  const {
-    root
-  } = interpreter.evaluate(expression, evalContext, dialect, interpreterContext);
+  const result = withCheck(options.check, () => {
+    const {
+      root
+    } = interpreter.evaluate(expression, evalContext, dialect, interpreterContext);
 
-  // root = Expression :: fn(ctx)
-
-  const result = root(evalContext);
+    // root = Expression :: fn(ctx)
+    return root(evalContext);
+  });
 
   return {
     value: result,
@@ -613,6 +630,8 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
       const result = {};
 
       for (const arg of entries) {
+        runCheck();
+
         const [ key, value ] = arg(merged);
 
         setEntry(merged, key, value);
@@ -804,6 +823,7 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
       const result = [];
 
       for (const aContext of aContexts) {
+        runCheck();
 
         const bContexts = bContextProducer({ ...context, ...aContext });
 
@@ -848,6 +868,8 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
     const product = cartesianProduct(args);
 
     return product && product.map(p => {
+      runCheck();
+
       return { ...context, ...p };
     });
   };
@@ -914,7 +936,11 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
         return contexts;
       }
 
-      return contexts.every(ctx => isTruthy(_condition(ctx)));
+      return contexts.every(ctx => {
+        runCheck();
+
+        return isTruthy(_condition(ctx));
+      });
     };
 
   }, 'test');
@@ -927,7 +953,11 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
         return contexts;
       }
 
-      return contexts.some(ctx => isTruthy(_condition(ctx)));
+      return contexts.some(ctx => {
+        runCheck();
+
+        return isTruthy(_condition(ctx));
+      });
     };
   }, 'test');
 
@@ -1177,6 +1207,7 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
     const results = [];
 
     for (const ctx of iterationContexts) {
+      runCheck();
 
       // iteration contexts are fresh objects (created by InExpressions),
       // so expose the partial results by mutation instead of copying
@@ -1237,6 +1268,8 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
     const pathProp = args[2];
 
     if (isArray(pathTarget)) {
+      runCheck();
+
       return pathTarget.map(value => pathProp(value));
     } else {
       return pathProp(pathTarget);
@@ -1287,6 +1320,8 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
         return value;
       }
     }
+
+    runCheck();
 
     // TODO(nikku): not covered by spec
     // a["attr"]
@@ -1427,9 +1462,11 @@ function getBuiltin(name, _context) {
 function extractValue(prop, target) {
 
   if (LIST_OR_RANGE.has(getType(target))) {
-    return target.map(t => (
-      { [prop]: t }
-    ));
+    return target.map(t => {
+      runCheck();
+
+      return { [prop]: t };
+    });
   }
 
   return null;
@@ -1633,6 +1670,8 @@ function matchesType(value, descriptor, context) : boolean {
  * entry value) conforms to the given type: `null` conforms to any type.
  */
 function conformsToType(value, descriptor, context) : boolean {
+  runCheck();
+
   return getType(value) === 'nil' || matchesType(value, descriptor, context);
 }
 

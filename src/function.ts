@@ -2,6 +2,8 @@ import { isArray, isNil } from './types.js';
 
 import { isRange } from './range.js';
 
+import { runCheck } from './check.js';
+
 /**
  * This module is the single place in the code base that deals with FEEL
  * <function> values.
@@ -141,6 +143,8 @@ export class FeelFunction {
         params.push(getNamedArg(contextOrArgs, name));
       }
     }
+
+    runCheck();
 
     return this.fn.call(null, ...params);
   }

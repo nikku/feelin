@@ -1,6 +1,7 @@
 import {
   evaluate,
-  unaryTest
+  unaryTest,
+  type EvaluationOptions
 } from '..';
 
 import { expect } from 'chai';
@@ -22,6 +23,19 @@ describe('types', function() {
       expect(warnings).to.eql([]);
     });
 
+
+    it('should evaluate with check', function() {
+
+      // given
+      const options: EvaluationOptions = { check() {} };
+
+      // when
+      const { value } = evaluate('1 + 1', {}, undefined, options);
+
+      // then
+      expect(value).to.eql(2);
+    });
+
   });
 
 
@@ -37,6 +51,16 @@ describe('types', function() {
       // then
       expect(value).to.be.false;
       expect(warnings).to.be.an('array');
+    });
+
+
+    it('should test with check', function() {
+
+      // when
+      const { value } = unaryTest('1', { '?': 1 }, undefined, { check() {} });
+
+      // then
+      expect(value).to.be.true;
     });
 
   });

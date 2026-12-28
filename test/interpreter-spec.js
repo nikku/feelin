@@ -1484,6 +1484,8 @@ describe('interpreter', function() {
     unary(null, '> 5', false);
     unary(null, 'not (> 5)', true);
     unary(null, '[1..10], null', true);
+    unary(null, '> true', false);
+
     unary(null, '> 5, = null', true);
     unary(null, '> 5 and = null', false);
     unary(null, 'not(= null)', false);
@@ -1886,6 +1888,14 @@ describe('interpreter', function() {
     expr('null > 2', null);
     expr('2 > null', null);
 
+    expr('1 > true', null);
+    expr('1 >= true', null);
+    expr('1 < true', null);
+    expr('1 <= true', null);
+    expr('null > true', null);
+    expr('true >= true', null);
+    expr('null in (> true, 1)', null);
+
   });
 
 
@@ -1984,11 +1994,18 @@ describe('interpreter', function() {
     });
 
 
-    it('should throw Error on iteration over infinite range', function() {
+    it('should NOT throw Error on iteration over infinite range', function() {
 
-      expect(() => {
-        evaluate(`for i in 1..${ '9'.repeat(400) } return i`);
-      }).to.throw('unsupported range operation: map');
+      // when
+      const {
+        value,
+        warnings
+      } = evaluate(`for i in 1..${ '9'.repeat(400) } return i`);
+
+      // then
+      expect(value).to.be.null;
+      expect(warnings).to.have.length(1);
+      expect(warnings[0].type).to.eql('UNSUPPORTED');
     });
 
 
@@ -2005,11 +2022,18 @@ describe('interpreter', function() {
       [ 1, NaN ]
     ]) {
 
-      it(`should throw Error on iteration over unsafe range <${ start }..${ end }>`, function() {
+      it(`should NOT throw Error on iteration over unsafe range <${ start }..${ end }>`, function() {
 
-        expect(() => {
-          evaluate('for i in start..end return i', { start, end });
-        }).to.throw('unsupported range operation: map');
+        // when
+        const {
+          value,
+          warnings
+        } = evaluate('for i in start..end return i', { start, end });
+
+        // then
+        expect(value).to.be.null;
+        expect(warnings).to.have.length(1);
+        expect(warnings[0].type).to.eql('UNSUPPORTED');
       });
     }
 
@@ -2063,6 +2087,97 @@ describe('interpreter', function() {
         expect(warnings).to.have.length(1);
         expect(warnings[0].type).to.eql('INVALID_ARGUMENTS');
       });
+
+
+      it('INVALID_TYPE on range with incompatible bounds', function() {
+
+        // when
+        const {
+          value,
+          warnings
+        } = evaluate('[ 1 .. "a" ]');
+
+        // then
+        expect(value).to.be.null;
+
+        expect(warnings).to.eql([
+          {
+            message: 'Can\'t create range from \'1\' to \'"a"\'',
+            type: 'INVALID_TYPE',
+            position: { from: 0, to: 12 },
+            details: {
+              template: 'Can\'t create range from {start} to {end}',
+              values: {
+                start: 1,
+                end: 'a'
+              }
+            }
+          }
+        ]);
+      });
+
+
+      for (const expression of [
+        'for i in 1 .. "a" return i',
+        '1 in [ 1 .. "a" ]',
+        '2 between 1 and "a"',
+        '1 > true',
+        '[ 1 ][ item > true ]'
+      ]) {
+
+        it(`INVALID_TYPE on range with incompatible bounds <${ expression }>`, function() {
+
+          // when
+          const {
+            warnings
+          } = evaluate(expression);
+
+          // then
+          expect(warnings).to.have.length(1);
+          expect(warnings[0].type).to.eql('INVALID_TYPE');
+        });
+
+      }
+
+
+      it('INVALID_TYPE on unary test with incompatible range bounds', function() {
+
+        // when
+        const {
+          value,
+          warnings
+        } = unaryTest('> true', { '?': 1 });
+
+        // then
+        expect(value).to.be.false;
+        expect(warnings).to.have.length(1);
+        expect(warnings[0].type).to.eql('INVALID_TYPE');
+      });
+
+
+      for (const expression of [
+        'for i in 1 .. null return i',
+        'for i in null .. 1 return i',
+        'for i in null .. null return i',
+        'for i in "aa" .. "c" return i',
+        'for i in @"2021-01-01" .. @"2021-01-02" return i'
+      ]) {
+
+        it(`UNSUPPORTED on iteration over range <${ expression }>`, function() {
+
+          // when
+          const {
+            value,
+            warnings
+          } = evaluate(expression);
+
+          // then
+          expect(value).to.be.null;
+          expect(warnings).to.have.length(1);
+          expect(warnings[0].type).to.eql('UNSUPPORTED');
+        });
+
+      }
 
 
       it('NO_VARIABLE_FOUND', function() {

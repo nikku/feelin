@@ -8,6 +8,7 @@ ___Note:__ Yet to be released changes appear here._
 
 * `FIX`: reject numbers that cannot be represented, such as `1e309` ([#214](https://github.com/nikku/feelin/pull/214))
 * `FIX`: reject arithmetic with a result that cannot be represented, such as `0 ** -1` ([#214](https://github.com/nikku/feelin/pull/214))
+* `FIX`: reject built-in function results that cannot be represented, such as `exp(710)` ([#214](https://github.com/nikku/feelin/pull/214))
 
 ## 8.10.0
 

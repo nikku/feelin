@@ -975,7 +975,7 @@ const builtins = {
   'get value': fn(function(m, key) {
     const value = getFromContext(key, m);
     return value != undefined ? value : null;
-  }, [ 'context', 'string' ], [ 'm', 'key' ]),
+  }, [ 'context', 'string' ], [ 'm', 'key' ], { lookup: true }),
 
   'get entries': fn(function(m) {
 
@@ -1226,12 +1226,21 @@ function listFn(fnDefinition, type, parameterNames = null) {
       return null;
     }
 
-    return fnDefinition(...args);
+    return checkResult(fnDefinition(...args));
   };
 
   wrappedFn.$args = parameterNames || parseParameterNames(fnDefinition);
 
   return wrappedFn;
+}
+
+/**
+ * Reject a number that cannot be represented.
+ */
+function checkResult(result) {
+  return isNonFiniteNumber(result)
+    ? new InvocationFailure('UNSUPPORTED', 'Can\'t represent result')
+    : result;
 }
 
 /**
@@ -1253,10 +1262,11 @@ function guard(condition, template, values = {}) {
  * @param {Function} fnDefinition
  * @param {string[]} argDefinitions
  * @param {string[]} [parameterNames]
+ * @param { { lookup?: boolean } } [options] use `lookup` to return provided values as is
  *
  * @return {Function}
  */
-function fn(fnDefinition, argDefinitions, parameterNames = null) {
+function fn(fnDefinition, argDefinitions, parameterNames = null, { lookup = false } = {}) {
   const checkArgs = createArgsValidator(argDefinitions);
 
   parameterNames = parameterNames || parseParameterNames(fnDefinition);
@@ -1269,7 +1279,9 @@ function fn(fnDefinition, argDefinitions, parameterNames = null) {
       return null;
     }
 
-    return fnDefinition(...convertedArgs);
+    const result = fnDefinition(...convertedArgs);
+
+    return lookup ? result : checkResult(result);
   };
 
   wrappedFn.$args = parameterNames;

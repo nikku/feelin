@@ -2964,6 +2964,54 @@ describe('interpreter', function() {
       }
 
 
+      for (const expression of [
+        'sum([ 1e308, 1e308 ])',
+        'product(1e308, 10)',
+        'exp(710)',
+        'exp(number: 710)',
+        'floor(1.5, 309)'
+      ]) {
+
+        it(`UNSUPPORTED on out of range result <${ expression }>`, function() {
+
+          // when
+          const { value, warnings } = evaluate(expression);
+
+          // then
+          expect(value).to.be.null;
+          expect(warnings).to.have.length(1);
+          expect(warnings[0].type).to.eql('UNSUPPORTED');
+          expect(warnings[0].message).to.eql('Can\'t represent result');
+        });
+      }
+
+
+      for (const [ expression, expectedValue ] of [
+        [ 'limit', Infinity ],
+        [ '5 < limit', true ],
+        [ 'getLimit()', Infinity ],
+        [ 'get value(config, "limit")', Infinity ]
+      ]) {
+
+        it(`should NOT warn on infinite number provided by caller <${ expression }>`, function() {
+
+          // given
+          const context = {
+            limit: Infinity,
+            getLimit: () => Infinity,
+            config: { limit: Infinity }
+          };
+
+          // when
+          const { value, warnings } = evaluate(expression, context);
+
+          // then
+          expect(value).to.eql(expectedValue);
+          expect(warnings).to.be.empty;
+        });
+      }
+
+
       it('should NOT warn on out of range number that is not evaluated', function() {
 
         // when

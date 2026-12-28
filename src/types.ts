@@ -145,6 +145,13 @@ export function isNumber(obj) : obj is number {
   return typeof obj === 'number';
 }
 
+/**
+ * Whether the value is `Infinity`, `-Infinity` or `NaN`.
+ */
+export function isNonFiniteNumber(obj) : boolean {
+  return isNumber(obj) && !Number.isFinite(obj);
+}
+
 export function isString(obj) : obj is string {
   return typeof obj === 'string';
 }

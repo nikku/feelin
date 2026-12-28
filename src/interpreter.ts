@@ -12,6 +12,7 @@ import {
   getType,
   isDuration,
   isNumber,
+  isNonFiniteNumber,
   isString,
   isContext,
   isBoolean
@@ -965,6 +966,19 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
 
     // parse once at build time, not per evaluation
     const value = parseFloat(node.input);
+
+    if (isNonFiniteNumber(value)) {
+      return tag(() => {
+        interpreterContext.addWarning(node, 'UNSUPPORTED', {
+          template: 'Can\'t represent number {literal}',
+          values: {
+            literal: node.input
+          }
+        });
+
+        return null;
+      }, 'number');
+    }
 
     return constant(value, 'number');
   }

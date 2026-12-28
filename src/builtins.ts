@@ -4,6 +4,7 @@ import {
   equals,
   isString,
   isNumber,
+  isNonFiniteNumber,
   getType,
   typeCast,
   isDate,
@@ -187,6 +188,12 @@ const builtins = {
 
     if (isNaN(number)) {
       return invalidArguments('number(from) expects a numeric string, got {from}', {
+        from: original
+      });
+    }
+
+    if (isNonFiniteNumber(number)) {
+      return new InvocationFailure('UNSUPPORTED', 'Can\'t represent number {from}', {
         from: original
       });
     }

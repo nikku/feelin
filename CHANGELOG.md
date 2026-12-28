@@ -6,6 +6,8 @@ All notable changes to [feelin](https://github.com/nikku/feelin) are documented 
 
 ___Note:__ Yet to be released changes appear here._
 
+* `FIX`: reject numbers that cannot be represented, such as `1e309` ([#214](https://github.com/nikku/feelin/pull/214))
+
 ## 8.10.0
 
 * `FEAT`: support `check` to keep track of, and stop evaluation ([#147](https://github.com/nikku/feelin/issues/147), [#215](https://github.com/nikku/feelin/pull/215))

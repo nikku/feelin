@@ -472,6 +472,18 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
 
       const result = op(left, right, unary);
 
+      if (isNonFiniteNumber(result)) {
+        interpreterContext.addWarning(node, 'UNSUPPORTED', {
+          template: `Can't represent result of {left} ${ node.input } {right}`,
+          values: {
+            left,
+            right
+          }
+        });
+
+        return null;
+      }
+
       if (result !== undefined) {
         return result;
       }

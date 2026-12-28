@@ -2940,6 +2940,30 @@ describe('interpreter', function() {
       }
 
 
+      for (const [ expression, operator, left, right ] of [
+        [ '1e308 + 1e308', '+', 1e308, 1e308 ],
+        [ '-1e308 - 1e308', '-', -1e308, 1e308 ],
+        [ '1e308 * 10', '*', 1e308, 10 ],
+        [ '1e308 / 0.1', '/', 1e308, 0.1 ],
+        [ '0 ** -1', '**', 0, -1 ],
+        [ '(-8) ^ 0.5', '^', -8, 0.5 ]
+      ]) {
+
+        it(`UNSUPPORTED on out of range result <${ expression }>`, function() {
+
+          // when
+          const { value, warnings } = evaluate(expression);
+
+          // then
+          expect(value).to.be.null;
+          expect(warnings).to.have.length(1);
+          expect(warnings[0].type).to.eql('UNSUPPORTED');
+          expect(warnings[0].message).to.eql(`Can't represent result of '${ left }' ${ operator } '${ right }'`);
+          expect(warnings[0].details.values).to.eql({ left, right });
+        });
+      }
+
+
       it('should NOT warn on out of range number that is not evaluated', function() {
 
         // when
@@ -2977,6 +3001,28 @@ describe('interpreter', function() {
 
         // when
         const { value, warnings } = unaryTest('< 1e309', { '?': 5 });
+
+        // then
+        expect(value).to.eql(false);
+        expect(warnings.map(({ type }) => type)).to.eql([ 'UNSUPPORTED' ]);
+      });
+
+
+      it('UNSUPPORTED on out of range result in index', function() {
+
+        // when
+        const { value, warnings } = evaluate('[ 1, 2 ][1e308 * 10]');
+
+        // then
+        expect(value).to.eql([]);
+        expect(warnings.map(({ type }) => type)).to.eql([ 'UNSUPPORTED' ]);
+      });
+
+
+      it('UNSUPPORTED on out of range result in unary test', function() {
+
+        // when
+        const { value, warnings } = unaryTest('< 1e308 * 10', { '?': 5 });
 
         // then
         expect(value).to.eql(false);

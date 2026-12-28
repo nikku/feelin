@@ -299,7 +299,7 @@ function rangeMap<T>(range: FeelRange, fn: (val: RangeValue) => T) : T[] {
     return [];
   }
 
-  if (valueType === 'number' && start !== null && end !== null) {
+  if (valueType === 'number' && isSafeNumberRange(start, end)) {
     return numberRangeMap(start, end, range['start included'], range['end included'], fn);
   }
 
@@ -314,26 +314,25 @@ function rangeMap<T>(range: FeelRange, fn: (val: RangeValue) => T) : T[] {
   throw new Error('unsupported range operation: map');
 }
 
+function isSafeNumberRange(start: number | null, end: number | null) : boolean {
+
+  // beyond safe integers, adding one may not change a number
+  return [ start, end, end - start ].every(
+    value => value !== null && Math.abs(value) <= Number.MAX_SAFE_INTEGER
+  );
+}
+
 function numberRangeMap<T>(start, end, startIncluded, endIncluded, fn: (val) => T) : T[] {
 
   const direction = start > end ? -1 : 1;
 
   const result: T[] = [];
 
-  for (let i = start;; i += direction) {
+  // the end bound may never be hit exactly, so stop once it is passed
+  for (let value = start; (end - value) * direction >= 0; value += direction) {
 
-    if (i === start && !startIncluded) {
-      continue;
-    }
-
-    if (i === end && !endIncluded) {
-      break;
-    }
-
-    result.push(fn(i));
-
-    if (i === end) {
-      break;
+    if ((value !== start || startIncluded) && (value !== end || endIncluded)) {
+      result.push(fn(value));
     }
   }
 

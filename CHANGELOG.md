@@ -6,8 +6,9 @@ All notable changes to [feelin](https://github.com/nikku/feelin) are documented 
 
 ___Note:__ Yet to be released changes appear here._
 
+* `FEAT`: improve FEEL parse performance in various cases ([nikku/lezer-feel#110](https://github.com/nikku/lezer-feel/pull/110))
 * `DEPS`: update to `temporal-polyfill@1.0.9`
-* `DEPS`: update to `lezer-feel@3.1.0`
+* `DEPS`: update to `lezer-feel@3.2.0`
 
 ## 8.7.0
 

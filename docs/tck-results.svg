@@ -8,14 +8,14 @@
     </defs>
 
     <g clip-path="url(#round-corners)">
-      <rect width="92.69361909400877" height="5" fill="rgb(26, 127, 55)" x="0" y="0">
-        <title>1903 tests passing</title>
+      <rect width="92.98587433024842" height="5" fill="rgb(26, 127, 55)" x="0" y="0">
+        <title>1909 tests passing</title>
       </rect>
-      <rect width="4.870920603994155" height="5" fill="rgb(200, 200, 200)" x="92.69361909400877" y="0">
+      <rect width="4.870920603994155" height="5" fill="rgb(200, 200, 200)" x="92.98587433024842" y="0">
         <title>100 tests pending</title>
       </rect>
-      <rect width="2.4354603019970775" height="5" fill="rgb(209, 36, 47)" x="97.56453969800292" y="0">
-        <title>50 tests failing</title>
+      <rect width="2.143205065757428" height="5" fill="rgb(209, 36, 47)" x="97.85679493424257" y="0">
+        <title>44 tests failing</title>
       </rect>
     </g>
 

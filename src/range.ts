@@ -78,9 +78,10 @@ export class FeelRange {
 
   /**
    * Enumerate the range, applying `fn` to each element. Only defined for
-   * closed number ranges and single-character string ranges.
+   * closed number ranges and single-character string ranges; returns
+   * `null` otherwise.
    */
-  map<T>(fn: (val: RangeValue) => T) : T[] {
+  map<T>(fn: (val: RangeValue) => T) : T[] | null {
     return rangeMap(this, fn);
   }
 
@@ -290,14 +291,9 @@ const CHARS = Array.from(
 
 const CHAR_TO_INDEX = new Map(CHARS.map((c, i) => [ c, i ]));
 
-function rangeMap<T>(range: FeelRange, fn: (val: RangeValue) => T) : T[] {
+function rangeMap<T>(range: FeelRange, fn: (val: RangeValue) => T) : T[] | null {
 
   const { start, end, valueType } = range;
-
-  // empty range
-  if (start === null && end === null) {
-    return [];
-  }
 
   if (valueType === 'number' && isSafeNumberRange(start, end)) {
     return numberRangeMap(start, end, range['start included'], range['end included'], fn);
@@ -311,7 +307,7 @@ function rangeMap<T>(range: FeelRange, fn: (val: RangeValue) => T) : T[] {
     }
   }
 
-  throw new Error('unsupported range operation: map');
+  return null;
 }
 
 function isSafeNumberRange(start: number | null, end: number | null) : boolean {
@@ -371,13 +367,14 @@ const RANGE_TYPES = new Set([ 'string', 'number', 'duration', 'time', 'date time
 
 /**
  * Create a {@link FeelRange} from its bounds, inferring the element type.
+ * Returns `null` if the bounds do not form a valid range.
  */
 export function createRange(
     start: RangeValue | null,
     end: RangeValue | null,
     startIncluded = true,
     endIncluded = true
-) : FeelRange {
+) : FeelRange | null {
 
   // infer the element type: the shared FEEL type of the non-null bounds
   const startType = start === null ? null : getType(start);
@@ -393,7 +390,7 @@ export function createRange(
   ) ? type : null;
 
   if (valueType === null && !(start === null && end === null)) {
-    throw new Error(`unsupported range: ${start}..${end}`);
+    return null;
   }
 
   return new FeelRange({

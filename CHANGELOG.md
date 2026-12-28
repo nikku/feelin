@@ -6,6 +6,7 @@ All notable changes to [feelin](https://github.com/nikku/feelin) are documented 
 
 ___Note:__ Yet to be released changes appear here._
 
+* `FEAT`: report invalid ranges as `null` with warning ([#212](https://github.com/nikku/feelin/pull/212))
 * `FIX`: terminate `flatten` on list containing itself ([#211](https://github.com/nikku/feelin/pull/211))
 * `FIX`: iterate ranges ending in `0` ([#212](https://github.com/nikku/feelin/pull/212))
 * `FIX`: terminate iteration of number ranges such as `1..3.5` and `(1..1]` ([#212](https://github.com/nikku/feelin/pull/212))

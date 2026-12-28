@@ -397,6 +397,23 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
     return result;
   };
 
+  const createRangeOrWarn = (start, end, startIncluded?: boolean, endIncluded?: boolean) => {
+
+    const range = createRange(start, end, startIncluded, endIncluded);
+
+    if (range === null) {
+      interpreterContext.addWarning(node, 'INVALID_TYPE', {
+        template: 'Can\'t create range from {start} to {end}',
+        values: {
+          start,
+          end
+        }
+      });
+    }
+
+    return range;
+  };
+
   switch (node.name) {
   case 'ArithOp': return (context) => {
 
@@ -520,11 +537,14 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
 
   case 'CompareOp': return tag(() => {
 
+    // comparing with an invalid range is unknown, even for <null>
+    const unknown = () => null;
+
     switch (node.input) {
-    case '>': return (b) => createRange(b, null, false, false);
-    case '>=': return (b) => createRange(b, null, true, false);
-    case '<': return (b) => createRange(null, b, false, false);
-    case '<=': return (b) => createRange(null, b, false, true);
+    case '>': return (b) => createRangeOrWarn(b, null, false, false) || unknown;
+    case '>=': return (b) => createRangeOrWarn(b, null, true, false) || unknown;
+    case '<': return (b) => createRangeOrWarn(null, b, false, false) || unknown;
+    case '<=': return (b) => createRangeOrWarn(null, b, false, true) || unknown;
     case '=': return (b) => (a) => equals(a, b);
     case '!=': return (b) => (a) => {
       const result = equals(a, b);
@@ -747,11 +767,7 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
 
     const end = args[2](context);
 
-    if (end === null) {
-      return null;
-    }
-
-    return createRange(start, end);
+    return createRangeOrWarn(start, end);
   };
 
   case 'Type': return args[0];
@@ -838,7 +854,21 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
 
   // Name kw<"in"> Expr
   case 'InExpression': return (context) => {
-    return extractValue(context, args[0], args[2]);
+
+    const target = args[2](context);
+
+    const contexts = extractValue(args[0], target);
+
+    if (contexts === null && isRange(target)) {
+      interpreterContext.addWarning(node, 'UNSUPPORTED', {
+        template: 'Can\'t iterate over range {range}',
+        values: {
+          range: target
+        }
+      });
+    }
+
+    return contexts;
   };
 
   case 'SpecialType': return {
@@ -1107,7 +1137,9 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
         return null;
       }
 
-      return createRange(start, end).includes(args[0](context));
+      const range = createRangeOrWarn(start, end);
+
+      return range && range.includes(args[0](context));
     }
 
     // expression !compare CompareOp<"=" | "!="> expression |
@@ -1335,7 +1367,7 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
       const startIncluded = left !== null && startBracket;
       const endIncluded = right !== null && endBracket;
 
-      return createRange(left, right, startIncluded, endIncluded);
+      return createRangeOrWarn(left, right, startIncluded, endIncluded);
     }, 'test');
   }
 
@@ -1392,9 +1424,7 @@ function getBuiltin(name, _context) {
   return has(builtins, key) ? builtins[key] : undefined;
 }
 
-function extractValue(context, prop, _target) {
-
-  const target = _target(context);
+function extractValue(prop, target) {
 
   if (LIST_OR_RANGE.has(getType(target))) {
     return target.map(t => (

@@ -934,7 +934,7 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
   case 'NumericLiteral': {
 
     // parse once at build time, not per evaluation
-    const value = node.input.includes('.') ? parseFloat(node.input) : parseInt(node.input);
+    const value = parseFloat(node.input);
 
     return constant(value, 'number');
   }

@@ -6,6 +6,8 @@ All notable changes to [feelin](https://github.com/nikku/feelin) are documented 
 
 ___Note:__ Yet to be released changes appear here._
 
+* `FIX`: evaluate exponent literals without decimal point, such as `1e3` ([#213](https://github.com/nikku/feelin/pull/213))
+
 ## 8.9.0
 
 * `FEAT`: report invalid ranges as `null` with warning ([#212](https://github.com/nikku/feelin/pull/212))

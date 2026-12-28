@@ -1153,6 +1153,12 @@ describe('interpreter', function() {
       expr('1.23e+4', 1.23e+4);
       expr('1.23e-4', 1.23e-4);
 
+      expr('1e3', 1000);
+      expr('1E3', 1000);
+      expr('1e+3', 1000);
+      expr('1e-3', 0.001);
+      expr('-1e3', -1000);
+
       expr('false', false);
 
       expr('true', true);

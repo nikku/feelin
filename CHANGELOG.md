@@ -8,6 +8,7 @@ ___Note:__ Yet to be released changes appear here._
 
 * `FIX`: terminate `flatten` on list containing itself ([#211](https://github.com/nikku/feelin/pull/211))
 * `FIX`: iterate ranges ending in `0` ([#212](https://github.com/nikku/feelin/pull/212))
+* `FIX`: terminate iteration of number ranges such as `1..3.5` and `(1..1]` ([#212](https://github.com/nikku/feelin/pull/212))
 
 ## 8.8.0
 

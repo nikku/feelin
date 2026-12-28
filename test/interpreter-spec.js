@@ -445,6 +445,30 @@ describe('interpreter', function() {
 
       expr('for a in 1 .. 0 return a', [ 1, 0 ]);
 
+      expr('for a in 1 .. 3.5 return a', [ 1, 2, 3 ]);
+
+      expr('for a in [ 1 .. 3.5 ] return a', [ 1, 2, 3 ]);
+
+      expr('for a in 3.5 .. 1 return a', [ 3.5, 2.5, 1.5 ]);
+
+      expr('for a in 2.5 .. 0.5 return a', [ 2.5, 1.5, 0.5 ]);
+
+      expr('for a in 0.5 .. 2.5 return a', [ 0.5, 1.5, 2.5 ]);
+
+      expr('for a in 0.1 .. 4.1 return a', [ 0.1, 1.1, 2.1, 3.1, 4.1 ]);
+
+      expr('for a in [1.2 .. 2.2) return a', [ 1.2 ]);
+
+      expr('for a in b .. b return a', [ Number.MAX_SAFE_INTEGER ], { b: Number.MAX_SAFE_INTEGER });
+
+      expr('for a in (1 .. 1] return a', []);
+
+      expr('for a in (1 .. 2] return a', [ 2 ]);
+
+      expr('for a in [1 .. 3) return a', [ 1, 2 ]);
+
+      expr('for a in (3 .. 1) return a', [ 2 ]);
+
       expr('for a in 1 .. 2, b in 1 .. 2 return a * 10 + b', [ 11, 12, 21, 22 ]);
 
       expr('for i in 0..4 return if i = 0 then 1 else i * partial[-1]', [ 1, 1, 2, 6, 24 ]);
@@ -1958,6 +1982,36 @@ describe('interpreter', function() {
         evaluate('for i in null return i');
       }).not.to.throw();
     });
+
+
+    it('should throw Error on iteration over infinite range', function() {
+
+      expect(() => {
+        evaluate(`for i in 1..${ '9'.repeat(400) } return i`);
+      }).to.throw('unsupported range operation: map');
+    });
+
+
+    for (const [ start, end ] of [
+      [ -1e308, 1e308 ],
+      [ 1e308, 1e308 ],
+      [ 2 ** 53, 2 ** 53 + 4 ],
+      [ -Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER ],
+      [ Number.MAX_SAFE_INTEGER, -Number.MAX_SAFE_INTEGER ],
+      [ -1, Number.MAX_SAFE_INTEGER ],
+      [ 1, Infinity ],
+      [ -Infinity, 1 ],
+      [ NaN, 1 ],
+      [ 1, NaN ]
+    ]) {
+
+      it(`should throw Error on iteration over unsafe range <${ start }..${ end }>`, function() {
+
+        expect(() => {
+          evaluate('for i in start..end return i', { start, end });
+        }).to.throw('unsupported range operation: map');
+      });
+    }
 
   });
 

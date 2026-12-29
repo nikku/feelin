@@ -1159,6 +1159,12 @@ describe('interpreter', function() {
       expr('1e-3', 0.001);
       expr('-1e3', -1000);
 
+      expr('1e309', null);
+      expr('-1e309', null);
+      expr('1e-400', 0);
+
+      expr('[1, 2][1e309]', []);
+
       expr('false', false);
 
       expr('true', true);
@@ -2000,13 +2006,13 @@ describe('interpreter', function() {
     });
 
 
-    it('should NOT throw Error on iteration over infinite range', function() {
+    it('should NOT throw Error on iteration over huge range', function() {
 
       // when
       const {
         value,
         warnings
-      } = evaluate(`for i in 1..${ '9'.repeat(400) } return i`);
+      } = evaluate(`for i in 1..${ '9'.repeat(300) } return i`);
 
       // then
       expect(value).to.be.null;
@@ -2907,6 +2913,168 @@ describe('interpreter', function() {
             }
           }
         ]);
+      });
+
+
+      for (const [ expression, values ] of [
+        [ '1e309', { literal: '1e309' } ],
+        [ '-1e309', { literal: '-1e309' } ],
+        [ '9'.repeat(400), { literal: '9'.repeat(400) } ],
+        [ 'number("1e309")', { from: '1e309' } ],
+        [ 'number("-1e309")', { from: '-1e309' } ],
+        [ 'number("Infinity")', { from: 'Infinity' } ]
+      ]) {
+
+        it(`UNSUPPORTED on out of range number <${ expression }>`, function() {
+
+          // when
+          const { value, warnings } = evaluate(expression);
+
+          // then
+          expect(value).to.be.null;
+          expect(warnings).to.have.length(1);
+          expect(warnings[0].type).to.eql('UNSUPPORTED');
+          expect(warnings[0].message).to.eql(`Can't represent number '"${ Object.values(values)[0] }"'`);
+          expect(warnings[0].details.values).to.eql(values);
+        });
+      }
+
+
+      for (const [ expression, operator, left, right ] of [
+        [ '1e308 + 1e308', '+', 1e308, 1e308 ],
+        [ '-1e308 - 1e308', '-', -1e308, 1e308 ],
+        [ '1e308 * 10', '*', 1e308, 10 ],
+        [ '1e308 / 0.1', '/', 1e308, 0.1 ],
+        [ '0 ** -1', '**', 0, -1 ],
+        [ '(-8) ^ 0.5', '^', -8, 0.5 ]
+      ]) {
+
+        it(`UNSUPPORTED on out of range result <${ expression }>`, function() {
+
+          // when
+          const { value, warnings } = evaluate(expression);
+
+          // then
+          expect(value).to.be.null;
+          expect(warnings).to.have.length(1);
+          expect(warnings[0].type).to.eql('UNSUPPORTED');
+          expect(warnings[0].message).to.eql(`Can't represent result of '${ left }' ${ operator } '${ right }'`);
+          expect(warnings[0].details.values).to.eql({ left, right });
+        });
+      }
+
+
+      for (const expression of [
+        'sum([ 1e308, 1e308 ])',
+        'product(1e308, 10)',
+        'exp(710)',
+        'exp(number: 710)',
+        'floor(1.5, 309)'
+      ]) {
+
+        it(`UNSUPPORTED on out of range result <${ expression }>`, function() {
+
+          // when
+          const { value, warnings } = evaluate(expression);
+
+          // then
+          expect(value).to.be.null;
+          expect(warnings).to.have.length(1);
+          expect(warnings[0].type).to.eql('UNSUPPORTED');
+          expect(warnings[0].message).to.eql('Can\'t represent result');
+        });
+      }
+
+
+      for (const [ expression, expectedValue ] of [
+        [ 'limit', Infinity ],
+        [ '5 < limit', true ],
+        [ 'getLimit()', Infinity ],
+        [ 'get value(config, "limit")', Infinity ]
+      ]) {
+
+        it(`should NOT warn on infinite number provided by caller <${ expression }>`, function() {
+
+          // given
+          const context = {
+            limit: Infinity,
+            getLimit: () => Infinity,
+            config: { limit: Infinity }
+          };
+
+          // when
+          const { value, warnings } = evaluate(expression, context);
+
+          // then
+          expect(value).to.eql(expectedValue);
+          expect(warnings).to.be.empty;
+        });
+      }
+
+
+      it('should NOT warn on out of range number that is not evaluated', function() {
+
+        // when
+        const { value, warnings } = evaluate('if true then 1 else 1e309');
+
+        // then
+        expect(value).to.eql(1);
+        expect(warnings).to.be.empty;
+      });
+
+
+      it('UNSUPPORTED on out of range index', function() {
+
+        // when
+        const { value, warnings } = evaluate('[ 1, 2 ][1e309]');
+
+        // then
+        expect(value).to.eql([]);
+        expect(warnings.map(({ type }) => type)).to.eql([ 'UNSUPPORTED' ]);
+      });
+
+
+      it('UNSUPPORTED on nested out of range number', function() {
+
+        // when
+        const { value, warnings } = evaluate('{ a: [ 1e309, 1 ] }');
+
+        // then
+        expect(value).to.eql({ a: [ null, 1 ] });
+        expect(warnings.map(({ type }) => type)).to.eql([ 'UNSUPPORTED' ]);
+      });
+
+
+      it('UNSUPPORTED on out of range number in unary test', function() {
+
+        // when
+        const { value, warnings } = unaryTest('< 1e309', { '?': 5 });
+
+        // then
+        expect(value).to.eql(false);
+        expect(warnings.map(({ type }) => type)).to.eql([ 'UNSUPPORTED' ]);
+      });
+
+
+      it('UNSUPPORTED on out of range result in index', function() {
+
+        // when
+        const { value, warnings } = evaluate('[ 1, 2 ][1e308 * 10]');
+
+        // then
+        expect(value).to.eql([]);
+        expect(warnings.map(({ type }) => type)).to.eql([ 'UNSUPPORTED' ]);
+      });
+
+
+      it('UNSUPPORTED on out of range result in unary test', function() {
+
+        // when
+        const { value, warnings } = unaryTest('< 1e308 * 10', { '?': 5 });
+
+        // then
+        expect(value).to.eql(false);
+        expect(warnings.map(({ type }) => type)).to.eql([ 'UNSUPPORTED' ]);
       });
 
 

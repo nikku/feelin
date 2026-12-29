@@ -51,7 +51,7 @@ console.log(warnings);
 * [x] Temporal types and operations
 * [x] Built-in FEEL functions
 * [x] Recovers on errors
-* [x] Not a sandbox (cf. [security considerations](#security-considerations)
+* [x] Not a sandbox (cf. [security considerations](#security-considerations))
 * [ ] Full [DMN TCK](https://github.com/dmn-tck/tck) compliance (cf. [coverage](./docs/DMN_TCK.md))
 
 

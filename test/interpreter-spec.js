@@ -5,6 +5,8 @@ import { expect } from './helpers.js';
 import {
   unaryTest,
   evaluate,
+  compileExpression,
+  compileUnaryTests,
   date,
   duration,
   FeelRange,
@@ -2041,6 +2043,147 @@ describe('interpreter', function() {
         expect(warnings).to.have.length(1);
         expect(warnings[0].type).to.eql('UNSUPPORTED');
       });
+    }
+
+  });
+
+
+  describe('compile', function() {
+
+    it('should evaluate with varying contexts', function() {
+
+      // given
+      const compiled = compileExpression('if age >= 18 then "adult" else "minor"');
+
+      // when
+      const values = [ 20, 5 ].map(age => compiled.evaluate({ age }).value);
+
+      // then
+      expect(values).to.eql([ 'adult', 'minor' ]);
+    });
+
+
+    it('should test with varying contexts', function() {
+
+      // given
+      const compiled = compileUnaryTests('[1..max], > 100');
+
+      // when
+      const values = [ 5, 50, 500 ].map(value => compiled.unaryTest({ '?': value, max: 10 }).value);
+
+      // then
+      expect(values).to.eql([ true, false, true ]);
+    });
+
+
+    it('should evaluate changed context', function() {
+
+      // given
+      const compiled = compileExpression('items');
+      const items = [ 1 ];
+
+      compiled.evaluate({ items });
+
+      // when
+      items.push(2);
+
+      const { value } = compiled.evaluate({ items });
+
+      // then
+      expect(value).to.eql([ 1, 2 ]);
+    });
+
+
+    it('should provide warnings per evaluation', function() {
+
+      // given
+      const compiled = compileExpression('x');
+
+      // when
+      const results = [ {}, { x: 1 }, {} ].map(context => compiled.evaluate(context));
+
+      // then
+      expect(results.map(({ warnings }) => warnings.length)).to.eql([ 1, 0, 1 ]);
+    });
+
+
+    it('should evaluate recursively', function() {
+
+      // given
+      const compiled = compileExpression('[ missing, if n > 0 then next(n - 1) else 0 ]');
+
+      const next = n => compiled.evaluate({ n, next }).value;
+
+      // when
+      const { value, warnings } = compiled.evaluate({ n: 1, next });
+
+      // then
+      expect(value).to.eql([ null, [ null, 0 ] ]);
+      expect(warnings).to.have.length(1);
+    });
+
+
+    it('should recognize special names provided', function() {
+
+      // given
+      const compiled = compileExpression('order-id', { 'order-id': null });
+
+      // when
+      const { value } = compiled.evaluate({ 'order-id': 9 });
+
+      // then
+      expect(value).to.eql(9);
+    });
+
+
+    for (const compile of [ compileExpression, compileUnaryTests ]) {
+
+      it(`should throw on syntax error <${ compile.name }>`, function() {
+
+        // when
+        const fn = () => compile('1 +');
+
+        // then
+        expect(fn).to.throw('Incomplete <ArithmeticExpression>');
+      });
+
+
+      it(`should check <${ compile.name }>`, function() {
+
+        // given
+        const check = () => {
+          throw new Error('limit exceeded');
+        };
+
+        // when
+        const fn = () => compile('1', {}, undefined, { check });
+
+        // then
+        expect(fn).to.throw('limit exceeded');
+      });
+
+    }
+
+
+    for (const [ name, run ] of Object.entries({
+      evaluate: (options) => compileExpression('count([])').evaluate({}, options),
+      unaryTest: (options) => compileUnaryTests('count([])').unaryTest({ '?': 0 }, options)
+    })) {
+
+      it(`should check compiled <${ name }>`, function() {
+
+        // given
+        const check = () => {
+          throw new Error('limit exceeded');
+        };
+
+        // when
+        const fn = () => run({ check });
+
+        // then
+        expect(fn).to.throw('limit exceeded');
+      });
+
     }
 
   });

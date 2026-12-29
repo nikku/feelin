@@ -1,4 +1,6 @@
 import {
+  compileExpression,
+  compileUnaryTests,
   evaluate,
   unaryTest,
   type EvaluationOptions
@@ -58,6 +60,30 @@ describe('types', function() {
 
       // when
       const { value } = unaryTest('1', { '?': 1 }, undefined, { check() {} });
+
+      // then
+      expect(value).to.be.true;
+    });
+
+  });
+
+
+  describe('compile', function() {
+
+    it('should compile expression', function() {
+
+      // when
+      const { value } = compileExpression('a + 1').evaluate({ a: 1 });
+
+      // then
+      expect(value).to.eql(2);
+    });
+
+
+    it('should compile unary tests', function() {
+
+      // when
+      const { value } = compileUnaryTests('> 1').unaryTest({ '?': 2 });
 
       // then
       expect(value).to.be.true;

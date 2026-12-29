@@ -44,6 +44,31 @@ console.log(warnings);
 // ]
 ```
 
+### Compile expressions
+
+To evaluate the same expression repeatedly, compile it once:
+
+```javascript
+import { compileExpression, compileUnaryTests } from 'feelin';
+
+const greeting = compileExpression('"Hello " + name');
+
+greeting.evaluate({ name: 'Lisa' }); // { value: 'Hello Lisa', warnings: [] }
+greeting.evaluate({ name: 'Bart' }); // { value: 'Hello Bart', warnings: [] }
+
+const inRange = compileUnaryTests('[1..end]');
+
+inRange.unaryTest({ '?': 5, end: 10 }); // { value: true, warnings: [] }
+```
+
+Names that contain operators, special characters or keywords must be known when compiling. Provide them via a context with the same structure; plain values do not matter:
+
+```javascript
+const orderId = compileExpression('order-id', { 'order-id': null });
+
+orderId.evaluate({ 'order-id': 9 }); // { value: 9, warnings: [] }
+```
+
 ## Features
 
 * [x] Recognizes full FEEL grammar

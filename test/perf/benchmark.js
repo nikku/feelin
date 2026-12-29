@@ -11,7 +11,7 @@
  */
 import { performance } from 'node:perf_hooks';
 
-import { evaluate, unaryTest } from '../../dist/index.js';
+import { compileExpression, evaluate, unaryTest } from '../../dist/index.js';
 
 const JSON_OUTPUT = process.argv.includes('--json');
 
@@ -80,6 +80,12 @@ scenario('parse: distinct expressions', (i) => {
 
 scenario('eval: same expression, varying context', (i) => {
   evaluate('if age >= 18 then "adult" else "minor"', { age: i % 100 });
+}, { iterations: 5000, warmup: 500 });
+
+const compiled = compileExpression('if age >= 18 then "adult" else "minor"');
+
+scenario('eval: compiled expression, varying context', (i) => {
+  compiled.evaluate({ age: i % 100 });
 }, { iterations: 5000, warmup: 500 });
 
 scenario('eval: arithmetic expression', (i) => {

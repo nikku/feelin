@@ -251,40 +251,6 @@ class Interpreter {
     };
   }
 
-  evaluate(
-      expression: string,
-      evalContext: EvalContext,
-      dialect: string | undefined,
-      interpreterContext: InterpreterContext
-  ) {
-
-    const parseTree = parseExpression(expression, evalContext, dialect);
-
-    const { root } = this._buildExecutionTree(parseTree, expression, interpreterContext);
-
-    return {
-      parseTree,
-      root
-    };
-  }
-
-  unaryTest(
-      expression: string,
-      evalContext: EvalContext,
-      dialect: string | undefined,
-      interpreterContext: InterpreterContext
-  ) {
-
-    const parseTree = parseUnaryTests(expression, evalContext, dialect);
-
-    const { root } = this._buildExecutionTree(parseTree, expression, interpreterContext);
-
-    return {
-      parseTree,
-      root
-    };
-  }
-
 }
 
 const interpreter = new Interpreter();
@@ -293,6 +259,68 @@ const FILTER_INDEX_TYPES = new Set([ 'number', 'boolean', 'any' ]);
 
 const LIST_OR_RANGE = new Set([ 'list', 'range' ]);
 
+/**
+ * An expression, parsed once to be evaluated many times.
+ */
+export type CompiledExpression = {
+  evaluate(evalContext?: EvalContext, options?: EvaluationOptions): EvaluationResult<unknown>;
+};
+
+/**
+ * Unary tests, parsed once to be evaluated many times.
+ */
+export type CompiledUnaryTests = {
+  unaryTest(evalContext?: EvalContext, options?: EvaluationOptions): EvaluationResult<boolean | null>;
+};
+
+/**
+ * Compile an expression for repeated evaluation.
+ *
+ * The context tells how to read names that contain operators, special
+ * characters or keywords, such as `order-id`. It must have the structure of
+ * the contexts evaluated later; plain values do not matter.
+ */
+export function compileExpression(
+    expression: string,
+    evalContext: EvalContext = {},
+    dialect?: string,
+    options: EvaluationOptions = {}
+): CompiledExpression {
+
+  const parseTree = withCheck(options.check, () => parseExpression(expression, evalContext, dialect));
+
+  assertValid(parseTree, expression);
+
+  return {
+    evaluate: (evalContext = {}, options = {}) => withCheck(
+      options.check, () => evaluateTree(parseTree, expression, evalContext)
+    )
+  };
+}
+
+/**
+ * Compile unary tests for repeated evaluation.
+ *
+ * @see {@link compileExpression}
+ */
+export function compileUnaryTests(
+    expression: string,
+    evalContext: EvalContext = {},
+    dialect?: string,
+    options: EvaluationOptions = {}
+): CompiledUnaryTests {
+
+  const parseTree = withCheck(options.check, () => parseUnaryTests(expression, evalContext, dialect));
+
+  assertValid(parseTree, expression);
+
+  return {
+    unaryTest: (evalContext = {}, options = {}) => withCheck(
+      options.check, () => testTree(parseTree, expression, evalContext)
+    )
+  };
+}
+
 export function unaryTest(
     expression: string,
     evalContext: EvalContext = {},
@@ -300,23 +328,11 @@ export function unaryTest(
     options: EvaluationOptions = {}
 ) : EvaluationResult<boolean | null> {
 
-  const interpreterContext = new InterpreterContext();
+  return withCheck(options.check, () => {
+    const parseTree = parseUnaryTests(expression, evalContext, dialect);
 
-  const value = evalContext['?'] !== undefined ? interpreterContext.coerce(evalContext['?']) : null;
-
-  const testResult = withCheck(options.check, () => {
-    const {
-      root
-    } = interpreter.unaryTest(expression, evalContext, dialect, interpreterContext);
-
-    // root = fn(ctx) => test(val)
-    return root(evalContext)(value);
+    return testTree(parseTree, expression, evalContext);
   });
-
-  return {
-    value: testResult,
-    warnings: interpreterContext.getWarnings()
-  };
 }
 
 export function evaluate(
@@ -326,21 +342,54 @@ export function evaluate(
     options: EvaluationOptions = {}
 ): EvaluationResult<unknown> {
 
+  return withCheck(options.check, () => {
+    const parseTree = parseExpression(expression, evalContext, dialect);
+
+    return evaluateTree(parseTree, expression, evalContext);
+  });
+}
+
+function evaluateTree(parseTree: Tree, expression: string, evalContext: EvalContext): EvaluationResult<unknown> {
+
   const interpreterContext = new InterpreterContext();
 
-  const result = withCheck(options.check, () => {
-    const {
-      root
-    } = interpreter.evaluate(expression, evalContext, dialect, interpreterContext);
-
-    // root = Expression :: fn(ctx)
-    return root(evalContext);
-  });
+  const { root } = interpreter._buildExecutionTree(parseTree, expression, interpreterContext);
 
   return {
-    value: result,
+
+    // root = Expression :: fn(ctx)
+    value: root(evalContext),
     warnings: interpreterContext.getWarnings()
   };
+}
+
+function testTree(parseTree: Tree, expression: string, evalContext: EvalContext): EvaluationResult<boolean | null> {
+
+  const interpreterContext = new InterpreterContext();
+
+  const value = evalContext['?'] !== undefined ? interpreterContext.coerce(evalContext['?']) : null;
+
+  const { root } = interpreter._buildExecutionTree(parseTree, expression, interpreterContext);
+
+  return {
+
+    // root = fn(ctx) => test(val)
+    value: root(evalContext)(value),
+    warnings: interpreterContext.getWarnings()
+  };
+}
+
+/**
+ * Throw on syntax errors, as building the execution tree does.
+ */
+function assertValid(parseTree: Tree, expression: string) {
+  parseTree.iterate({
+    enter(nodeRef) {
+      if (nodeRef.type.isError) {
+        throw lintError(expression, nodeRef);
+      }
+    }
+  });
 }
 
 /**

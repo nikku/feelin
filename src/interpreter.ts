@@ -49,6 +49,7 @@ import {
   subtractTemporals,
   addDurations,
   multiplyDuration,
+  divideDuration,
   negateDuration,
   toFeel
 } from './temporal.js';
@@ -541,6 +542,10 @@ function evalNode(node: Node, args: any[], interpreterContext: InterpreterContex
     case '/': return arithmetic('divide', (a, b) => {
       if (isNumber(a) && isNumber(b)) {
         return !b ? null : a / b;
+      }
+
+      if (isDuration(a) && (isNumber(b) || isDuration(b))) {
+        return divideDuration(a, b);
       }
     });
     case '**':
